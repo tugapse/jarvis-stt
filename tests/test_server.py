@@ -20,12 +20,14 @@ from jarvis_stt.server import Service, make_handler
 
 class FakeModel:
     oom_once = False  # the next detect_language raises a CUDA out of memory error once
+    gpu_run_errors = []  # raised one by one by transcribe() on GPU instances
     active = 0
     max_active = 0
     lock = threading.Lock()
 
-    def __init__(self, name):
+    def __init__(self, name, device="cpu"):
         self.name = name
+        self.device = device
 
     def detect_language(self, audio, vad_filter=True):
         if FakeModel.oom_once:
@@ -34,6 +36,8 @@ class FakeModel:
         return ("en" if audio.mean() > 0 else "pt"), 0.93, []
 
     def transcribe(self, audio, language, task, vad_filter, beam_size, initial_prompt=None):
+        if self.device != "cpu" and FakeModel.gpu_run_errors:
+            raise RuntimeError(FakeModel.gpu_run_errors.pop(0))
         with FakeModel.lock:
             FakeModel.active += 1
             FakeModel.max_active = max(FakeModel.max_active, FakeModel.active)
@@ -55,7 +59,7 @@ class FakeTranscriber(Transcriber):
         on_gpu = [n for n, d in self.devices.items() if d != "cpu"]
         if device != "cpu" and len(on_gpu) >= self.gpu_room:
             raise RuntimeError("CUDA failed with error out of memory")
-        return FakeModel(name)
+        return FakeModel(name, device)
 
 
 def wav_bytes(seconds=1.0, value=0.0, rate=16000) -> bytes:
@@ -73,7 +77,8 @@ def daemon(request, monkeypatch):
     opts = getattr(request, "param", {})
     import jarvis_stt.engine as engine
 
-    monkeypatch.setattr(engine, "gpu_free_mb", lambda: opts.get("gpu_free_mb"))  # not the real GPU
+    free = opts.get("gpu_free_mb")  # not the real GPU: a number, or a function of the transcriber
+    monkeypatch.setattr(engine, "gpu_free_mb", lambda: free(transcriber) if callable(free) else free)
     monkeypatch.setattr(engine, "gpu_memory_mb", lambda: None)
     transcriber = FakeTranscriber({"pt": "ep", "*": "turbo"}, device=opts.get("device", "cpu"), verbose=False)
     transcriber.gpu_room = opts.get("gpu_room", 99)
@@ -227,16 +232,22 @@ def test_gpu_full_falls_back_to_cpu(daemon):
     assert call(daemon.url, "/health")[1]["devices"] == {"ep": "cpu"}
 
 
+@pytest.mark.parametrize("daemon", [{"device": "cuda"}], indirect=True)
 def test_out_of_memory_while_detecting_frees_and_retries(daemon):
     call(daemon.url, "/warmup", "POST", b"")
     time.sleep(0.6)
     FakeModel.oom_once = True
     status, body = call(daemon.url, "/transcribe", "POST", wav_bytes())
-    assert status == 200 and body["model"] == "ep"
+    assert status == 200 and body["model"] == "ep" and body["device"] == "cuda"
     assert body["load_ms"] >= 200  # ep was freed to make room for detection, then loaded again
 
 
-@pytest.mark.parametrize("daemon", [{"device": "cuda", "gpu_free_mb": 500}], indirect=True)
+def _free_6000_minus_3000_per_gpu_model(t):
+    return 6000 - 3000 * sum(d != "cpu" for d in t.devices.values())  # unknown models need ~4.8 GB
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda", "gpu_free_mb": _free_6000_minus_3000_per_gpu_model}],
+                         indirect=True)
 def test_low_free_gpu_memory_frees_before_loading(daemon):
     call(daemon.url, "/transcribe?language=en", "POST", wav_bytes())  # loads turbo
     status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
@@ -257,3 +268,38 @@ def test_service_unit(tmp_path, monkeypatch):
     text = service.unit_text(port=8179, token="s3cret", python="/opt/my venv/bin/python")
     assert "ExecStart='/opt/my venv/bin/python' -m jarvis_stt serve" in text
     assert 'Environment="JARVIS_STT_PORT=8179"' in text and "JARVIS_STT_HOST" not in text
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda", "gpu_free_mb": 500}], indirect=True)
+def test_gpu_too_full_for_one_model_loads_on_cpu(daemon):
+    status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    assert status == 200 and body["device"] == "cpu"
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda"}], indirect=True)
+def test_gpu_error_while_transcribing_falls_back_to_cpu(daemon):
+    FakeModel.gpu_run_errors = ["CUDA failed with error out of memory"]
+    status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    assert status == 200 and body["device"] == "cpu" and body["text"] == "pt via ep"
+    assert call(daemon.url, "/health")[1]["devices"] == {"ep": "cpu"}  # the GPU instance was dropped
+    status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    assert status == 200 and body["device"] == "cpu" and body["load_ms"] == 0
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda"}], indirect=True)
+def test_oom_then_cuda_error_frees_others_then_cpu(daemon):
+    call(daemon.url, "/transcribe?language=en", "POST", wav_bytes())  # turbo on the GPU
+    FakeModel.gpu_run_errors = ["CUDA failed with error out of memory",
+                                "parallel_for failed: cudaErrorInvalidDevice: invalid device ordinal"]
+    status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    assert status == 200 and body["device"] == "cpu"
+    assert call(daemon.url, "/health")[1]["devices"] == {"ep": "cpu"}  # turbo freed, ep moved
+    assert FakeModel.gpu_run_errors == []
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda"}], indirect=True)
+def test_gpu_is_tried_again_after_unload(daemon):
+    FakeModel.gpu_run_errors = ["CUDA failed with error out of memory"]
+    call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    call(daemon.url, "/unload", "POST", b"")
+    assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cuda"
