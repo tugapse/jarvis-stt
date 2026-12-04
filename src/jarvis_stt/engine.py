@@ -70,9 +70,10 @@ class Transcriber:
 
     GPU memory is shared with other programs (an LLM). Before loading a model on the GPU, the other
     models are freed if it would not leave ``GPU_HEADROOM_MB`` free (running a model needs room
-    too). When loading or running still runs out of memory, the other models are freed and it is
-    tried again; if it still does not fit and ``cpu_fallback`` is on, that model is loaded on the
-    CPU (int8) instead.
+    too), and the model goes to the CPU if it still would not. When loading or running still fails
+    on the GPU, the other models are freed and it is tried again; if it still fails and
+    ``cpu_fallback`` is on, that model is loaded on the CPU (int8) and the request runs there. A
+    model stays on the CPU until it is unloaded (idle unload), then the GPU is tried again.
     """
 
     def __init__(self, models: dict[str, str], device: str = "auto", compute_type: str | None = None,
@@ -116,25 +117,42 @@ class Transcriber:
             gc.collect()
         return names
 
-    def _make_room(self, name: str) -> None:
-        """Frees the other models if loading ``name`` would leave less than the headroom free."""
-        if self.device == "cpu" or not any(self.devices.get(n) != "cpu" for n in self.loaded):
-            return
+    def _gpu_short(self, name: str) -> tuple[int, int] | None:
+        """(free, needed) MB when loading ``name`` would leave less than the headroom free."""
         free = gpu_free_mb()
-        need = self.gpu_mb.get(name) or estimate_gpu_mb(name, self.compute_type)
-        need += GPU_HEADROOM_MB
-        if free is not None and free < need:
-            freed = self.free_others(keep=name)
-            if freed:
-                self._say(f"GPU: {free} MB free, {name} needs ~{need} MB: freed {', '.join(freed)}")
+        need = (self.gpu_mb.get(name) or estimate_gpu_mb(name, self.compute_type)) + GPU_HEADROOM_MB
+        return (free, need) if free is not None and free < need else None
 
-    def model(self, name: str):
+    def _pick_device(self, name: str) -> str:
+        """Where to load ``name``: frees the other models if it would not leave the headroom free
+        on the GPU, and picks the CPU if it still would not (a model that loads but has no room
+        to run fails on every request)."""
+        if self.device == "cpu":
+            return "cpu"
+        short = self._gpu_short(name)
+        if short and self.free_others(keep=name):
+            self._say(f"GPU: {short[0]} MB free, {name} needs ~{short[1]} MB: freed the other models")
+            short = self._gpu_short(name)
+        if short and self.cpu_fallback:
+            self._say(f"GPU: {short[0]} MB free, {name} needs ~{short[1]} MB: using the CPU")
+            return "cpu"
+        return self.device
+
+    def _drop(self, name: str) -> None:
+        """Forgets one model instance (after a GPU error it may be unusable)."""
+        import gc
+
+        if self.loaded.pop(name, None) is not None:
+            self.devices.pop(name, None)
+            gc.collect()
+
+    def model(self, name: str, device: str | None = None):
         if name in self.loaded:
             return self.loaded[name]
-        self._make_room(name)
-        before = gpu_memory_mb() if self.device != "cpu" else None
+        device = device or self._pick_device(name)
+        compute_type = self.compute_type if device == self.device else DEFAULT_COMPUTE_CPU
+        before = gpu_memory_mb() if device != "cpu" else None
         t0 = time.monotonic()
-        device, compute_type = self.device, self.compute_type
         try:
             model = self._load(name, device, compute_type)
         except RuntimeError as exc:
@@ -190,24 +208,36 @@ class Transcriber:
         gc.collect()
         return names
 
+    def _gpu_failure(self, name: str, exc: BaseException) -> bool:
+        on_gpu = self.devices.get(name, self.device) != "cpu"
+        return on_gpu and (is_out_of_memory(exc) or is_cuda_error(exc))
+
     def _retry_oom(self, name: str, step: str, fn):
-        """Runs ``fn(model)``; on GPU out of memory (activations need room too), frees the other
-        models and tries once more."""
+        """Runs ``fn(model)``. On a GPU error while running (out of memory: the activations need
+        room too; or the CUDA error that follows one, e.g. ``cudaErrorInvalidDevice``) the model
+        instance is dropped; after out of memory with other models loaded, they are freed and the
+        GPU is tried once more; then the model is loaded on the CPU and run there."""
         try:
             return fn(self.model(name))
         except RuntimeError as exc:
-            if not is_out_of_memory(exc) or not self.free_others(keep=name):
+            if not self._gpu_failure(name, exc):
                 raise
-            self._say(f"GPU out of memory {step} with {name}: freed the other models, retrying")
-        # Right after an out of memory error CUDA can fail the next call once with another error
-        # (seen: "cudaErrorInvalidDevice"); one more attempt goes through.
-        try:
-            return fn(self.model(name))
-        except RuntimeError as exc:
-            if not is_cuda_error(exc):
-                raise
-            self._say(f"CUDA error after out of memory ({exc}), retrying once more")
-            return fn(self.model(name))
+            error = exc
+        self._drop(name)
+        freed = self.free_others(keep=name)
+        if is_out_of_memory(error) and freed:
+            self._say(f"GPU out of memory {step} with {name}: freed {', '.join(freed)}, retrying")
+            try:
+                return fn(self.model(name))
+            except RuntimeError as exc:
+                if not self._gpu_failure(name, exc):
+                    raise
+                error = exc
+            self._drop(name)
+        if not self.cpu_fallback:
+            raise error
+        self._say(f"GPU failed {step} with {name} ({error}): using the CPU")
+        return fn(self.model(name, device="cpu"))
 
     def detect(self, audio: np.ndarray) -> tuple[str, float]:
         """Detects the language with the "*" model."""
