@@ -8,6 +8,8 @@ jarvis-stt: local speech-to-text with faster-whisper (European Portuguese first,
     jarvis-stt bench samples/*.wav             # compare models / devices / precisions
     jarvis-stt paste --test                    # check pasting into the focused window
     jarvis-stt info                            # OS, desktop, GPU, text injection backend
+    jarvis-stt serve                           # HTTP daemon on 127.0.0.1:8178 (see jarvis_stt.server)
+    jarvis-stt service install                 # run the daemon at every login (systemd user unit)
 """
 
 import argparse
@@ -48,7 +50,7 @@ def cmd_transcribe(args: argparse.Namespace) -> int:
     models = {"*": args.model} if args.model else LANGUAGE_MODELS
     transcriber = Transcriber(models, device=args.device, compute_type=args.compute_type, vad=not args.no_vad)
     for i in range(max(1, args.repeat)):
-        r = transcriber.transcribe(audio, args.language)
+        r = transcriber.transcribe(audio, args.language, args.prompt)
         rtf = r.transcribe_s / r.duration_s if r.duration_s else 0
         detected = (f" (detected, p={r.language_probability:.2f}, {r.detect_s:.2f} s)"
                     if r.language_probability is not None else "")
@@ -125,6 +127,21 @@ def cmd_info(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    from jarvis_stt.engine import Transcriber
+    from jarvis_stt.server import serve
+
+    models = {"*": args.model} if args.model else LANGUAGE_MODELS
+    transcriber = Transcriber(models, device=args.device, compute_type=args.compute_type, vad=not args.no_vad)
+    try:
+        serve(transcriber, host=args.host, port=args.port, token=args.token,
+              idle_unload=args.idle_unload, warmup=args.warmup)
+    except OSError as exc:  # port in use, bad address…
+        print(f"Cannot listen on {args.host}:{args.port}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     from jarvis_stt import bench
 
@@ -138,10 +155,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--language", default="auto", help="pt, en, … or auto (default: auto)")
     p.add_argument("--model", help="use this model for every language (Hugging Face repo or faster-whisper size)")
     p.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
-    p.add_argument("--compute-type", help="float16, int8_float16, int8… (default: float16 on cuda, int8 on cpu)")
+    p.add_argument("--compute-type", help="float16, int8_float16, int8… (default: int8_float16 on cuda, int8 on cpu)")
     p.add_argument("--max-seconds", type=float, default=60)
     p.add_argument("--save", metavar="WAV", help="also save the recorded audio")
     p.add_argument("--repeat", type=int, default=1, help="transcribe the same audio N times (warm timings)")
+    p.add_argument("--prompt", help='Whisper initial prompt: names or words to expect, e.g. "Jarvis"')
     p.add_argument("--no-vad", action="store_true", help="do not cut silences with the Silero VAD")
     p.set_defaults(func=cmd_transcribe)
 
@@ -162,6 +180,32 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--delay", type=float, default=3, help="seconds to focus the target window")
     p.add_argument("--keep-clipboard", action="store_true", help="leave the text in the clipboard")
     p.set_defaults(func=cmd_paste)
+
+    from jarvis_stt.server import settings_from_env
+
+    env = settings_from_env()
+    p = sub.add_parser("serve", help="run the HTTP daemon (POST /transcribe, /warmup; GET /health)")
+    p.add_argument("--host", default=env["host"],
+                   help=f"address to listen on (default {env['host']}; 0.0.0.0 for the LAN) [JARVIS_STT_HOST]")
+    p.add_argument("--port", type=int, default=env["port"], help=f"default {env['port']} [JARVIS_STT_PORT]")
+    p.add_argument("--token", default=env["token"],
+                   help="require 'Authorization: Bearer TOKEN' (except GET /health) [JARVIS_STT_TOKEN]")
+    p.add_argument("--idle-unload", type=float, default=env["idle_unload"], metavar="SECONDS",
+                   help=f"free the models after this long without requests, 0 = never "
+                        f"(default {env['idle_unload']:.0f}) [JARVIS_STT_IDLE_UNLOAD]")
+    p.add_argument("--warmup", action="store_true", help="load the models at startup")
+    p.add_argument("--model", help="use this model for every language")
+    p.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
+    p.add_argument("--compute-type", help="float16, int8_float16, int8… (default: int8_float16 on cuda, int8 on cpu)")
+    p.add_argument("--no-vad", action="store_true", help="do not cut silences with the Silero VAD")
+    p.set_defaults(func=cmd_serve)
+
+    from jarvis_stt import service
+
+    p = sub.add_parser("service", help="install the daemon as a service that starts at login (Linux)",
+                       description=service.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    service.add_arguments(p)
+    p.set_defaults(func=service.run)
 
     p = sub.add_parser("info", help="show OS, desktop, GPU and text injection backend")
     p.set_defaults(func=cmd_info)
