@@ -50,6 +50,7 @@ The first transcription downloads the models (~3 GB for the EP model) into the H
 
 ## Release
 
-Publishing a GitHub Release runs `.github/workflows/publish_to_pypi_pages.yml`, which builds the
-sdist and wheel and adds them to [tugapse/python-index](https://github.com/tugapse/python-index)
-(needs the `GH_PAT_INDEX_REPO` secret). Bump `version` in `pyproject.toml` first.
+Every push to `master` runs `.github/workflows/publish_to_pypi_pages.yml`, which builds the sdist
+and wheel and adds them to [tugapse/python-index](https://github.com/tugapse/python-index) (needs the
+`GH_PAT_INDEX_REPO` secret). **Never push to master with a version that is already published**: bump
+`version` in `pyproject.toml` first (a republished version overwrites the wheel in the index).

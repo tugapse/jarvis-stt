@@ -1,9 +1,14 @@
-name: Publish to GitHub Pages PyPI Index
+name: Publish to GitHub Pages PyPI Index (on push to master)
 
 on:
-  release:
-    types: [published] # This workflow runs when a new GitHub Release is published
+  push:
+    branches: [master] # every push to master publishes: bump the version in pyproject.toml first
   workflow_dispatch: # Allows manual triggering from GitHub Actions tab
+
+# Two runs must not push to the index repo at the same time.
+concurrency:
+  group: python-index
+  cancel-in-progress: false
 
 jobs:
   build_and_publish:
@@ -140,5 +145,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git add .
-          git commit -m "Auto-update PyPI index for ${{ github.event.repository.name }} v${{ github.event.release.tag_name || 'latest' }} [skip ci]" || echo "No changes to commit" # '|| echo' prevents failure if no changes
+          git commit -m "Auto-update PyPI index for ${{ github.event.repository.name }} ${{ github.ref_name }} ${{ github.sha }} [skip ci]" || echo "No changes to commit" # '|| echo' prevents failure if no changes
           git push
