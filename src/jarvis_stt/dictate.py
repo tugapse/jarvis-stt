@@ -4,7 +4,7 @@ transcribes and pastes the text into the focused window.
 
     jarvis-stt dictate                    # toggle: start recording / stop, transcribe and paste
     jarvis-stt dictate --language pt      # force the language (one hotkey per language)
-    jarvis-stt dictate --terminal         # paste with Ctrl+Shift+V (Konsole and other terminals)
+    jarvis-stt dictate --terminal         # force Ctrl+Shift+V (default: the paste-keys setting, auto)
     jarvis-stt dictate --cancel           # stop the recording and throw it away
     jarvis-stt dictate --auto-stop        # also stop on its own after 2 s of silence
 
@@ -12,7 +12,9 @@ Clicking the "Recording…" notification (or its Stop button) also stops; Cancel
 
 The recording runs in the process started by the first press; later runs only signal it (SIGUSR1 =
 stop and paste, SIGUSR2 = cancel), so they return at once. The options that matter (language,
-paste mode…) are the ones given to the first run. Transcription goes to the daemon
+paste keys…) are the ones given to the first run. Pasting uses the paste-keys setting
+(`jarvis-stt config`): ``auto`` (default) presses Ctrl+Shift+V when the focused window is a
+terminal and Ctrl+V elsewhere. Transcription goes to the daemon
 (`jarvis-stt serve`, http://127.0.0.1:8178 by default, `--url`/`JARVIS_STT_URL`), which keeps the
 models loaded; the models are warmed up while you speak. Without a daemon the models are loaded in
 this process (a few seconds more per dictation). Progress shows as desktop notifications
@@ -317,7 +319,11 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
             return 1
         print(text)
         if injector is not None:
-            injector.paste_text(text + (" " if args.trailing_space else ""), terminal=args.terminal,
+            from jarvis_stt.desktop import resolve_paste_keys
+
+            keys = resolve_paste_keys(args.paste_keys, injector)
+            print(f"paste keys: {keys}", file=sys.stderr)
+            injector.paste_text(text + (" " if args.trailing_space else ""), keys=keys,
                                 restore_clipboard=not args.keep_clipboard)
         notify("Dictated", text if len(text) <= 200 else text[:197] + "…", timeout_ms=3000)
         return 0
@@ -363,7 +369,9 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     url = default_url()
     p.add_argument("--language", default="auto", help="pt, en, … or auto (default: auto)")
     p.add_argument("--cancel", action="store_true", help="stop the recording in progress without transcribing")
-    p.add_argument("--terminal", action="store_true", help="paste with Ctrl+Shift+V (terminals)")
+    from jarvis_stt.settings import add_paste_keys_arguments
+
+    add_paste_keys_arguments(p)
     p.add_argument("--no-paste", action="store_true", help="only print the text (stdout), do not paste")
     p.add_argument("--keep-clipboard", action="store_true", help="leave the text in the clipboard")
     p.add_argument("--trailing-space", action="store_true", help="add a space after the text (for dictating in chunks)")

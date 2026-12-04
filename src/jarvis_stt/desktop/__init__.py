@@ -14,9 +14,10 @@ import os
 import sys
 from dataclasses import dataclass
 
-from jarvis_stt.desktop.base import TextInjector, UnsupportedDesktop
+from jarvis_stt.desktop.base import ActiveWindow, TextInjector, UnsupportedDesktop
 
-__all__ = ["Desktop", "TextInjector", "UnsupportedDesktop", "detect", "get_injector"]
+__all__ = ["ActiveWindow", "Desktop", "TextInjector", "UnsupportedDesktop", "detect", "get_injector",
+           "resolve_paste_keys"]
 
 
 @dataclass
@@ -50,3 +51,30 @@ def get_injector(desktop: Desktop | None = None) -> TextInjector:
 
         return KdeWaylandInjector()
     raise UnsupportedDesktop(f"no text injection for {desktop} yet (supported: linux / wayland / KDE)")
+
+
+def is_terminal(window: ActiveWindow, terminal_apps: list[str]) -> bool:
+    ids = window.ids()
+    return any(app.strip().lower() in ids for app in terminal_apps)
+
+
+def resolve_paste_keys(mode: str | None, injector: TextInjector, terminal_apps: list[str] | None = None,
+                       window: ActiveWindow | None = None) -> str:
+    """The keys to press for ``mode`` (None = the configured paste_keys). ``auto``: Ctrl+Shift+V
+    when the focused window is one of ``terminal_apps`` (default: the configured list), else
+    Ctrl+V (also when the desktop cannot tell the focused window)."""
+    from jarvis_stt import settings
+
+    mode = mode or settings.get("paste_keys")
+    if mode != "auto":
+        return mode
+    if window is None:
+        try:
+            window = injector.active_window()
+        except Exception as exc:  # never fail a paste because of the detection
+            print(f"jarvis-stt: cannot read the active window ({exc}); pasting with Ctrl+V", file=sys.stderr)
+            window = None
+    if window is None:
+        return "ctrl+v"
+    apps = terminal_apps if terminal_apps is not None else settings.get("terminal_apps")
+    return "ctrl+shift+v" if is_terminal(window, apps) else "ctrl+v"

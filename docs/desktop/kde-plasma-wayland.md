@@ -8,9 +8,13 @@ Checked on Arch Linux, Plasma 6.7, Wayland session.
 layout). They:
 
 1. put the text in the clipboard through Klipper's D-Bus API (`qdbus6 org.kde.klipper …`);
-2. press Ctrl+V (or Ctrl+Shift+V with `--terminal`) on a virtual keyboard created on
-   `/dev/uinput`;
+2. press Ctrl+V on a virtual keyboard created on `/dev/uinput`, or Ctrl+Shift+V when the focused
+   window is a terminal (`paste-keys = auto`, see [usage](../usage.md#paste-keys-terminals));
 3. put the previous clipboard back.
+
+To find the focused window, jarvis-stt loads a one-line KWin script through KWin's D-Bus scripting
+API (`org.kde.KWin /Scripting`) that reports the window class back over the session bus, then
+unloads it. Nothing to install or enable; `jarvis-stt config active-window` shows what it sees.
 
 Requirements:
 
@@ -36,8 +40,8 @@ Test it: run the command below, click into a text editor (Kate) within 3 seconds
 sentence appears with its accents:
 
 ```bash
-jarvis-stt paste --test
-jarvis-stt paste --test --terminal     # same, into Konsole
+jarvis-stt paste --test                # into Konsole too: Ctrl+Shift+V is picked by itself
+jarvis-stt paste --test --terminal     # force Ctrl+Shift+V
 ```
 
 ## Create the dictation shortcut
@@ -64,17 +68,18 @@ Repeat for the variants you want, for example:
 |---|---|---|
 | Dictate (PT) | `…/jarvis-stt dictate --language pt` | Meta+D |
 | Dictate (EN) | `…/jarvis-stt dictate --language en` | Meta+Alt+D |
-| Dictate (terminal) | `…/jarvis-stt dictate --language pt --terminal` | Meta+Shift+D |
 | Dictate, stop on silence | `…/jarvis-stt dictate --language pt --auto-stop` | Meta+Alt+S |
 | Cancel dictation | `…/jarvis-stt dictate --cancel` | Meta+Ctrl+D |
 
 Any of the dictate shortcuts stops a recording in progress: the second press only signals the
-first one, so the options of the **first** press (language, terminal) are the ones used. Check
+first one, so the options of the **first** press (language, auto-stop) are the ones used. No separate shortcut
+is needed for terminals: Konsole and the other known terminals get Ctrl+Shift+V by themselves. Check
 that the keys are not already taken (the dialog warns you).
 
 Plasma keeps these shortcuts as `.desktop` files in `~/.local/share/applications/`
 (`net.local.*.desktop`) with the keys in `~/.config/kglobalshortcutsrc`: to change a command
-later, edit it in the same Shortcuts page.
+later, edit it in the same Shortcuts page. Editing the `.desktop` file by hand is not enough:
+KWin keeps the command it registered until you log out and in again.
 
 ## Use
 

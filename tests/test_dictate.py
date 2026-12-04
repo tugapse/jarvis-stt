@@ -7,7 +7,7 @@ from jarvis_stt.cli import build_parser
 def test_parser():
     args = build_parser().parse_args(["dictate", "--language", "pt", "--terminal"])
     assert args.func is dictate.run
-    assert args.language == "pt" and args.terminal and not args.cancel
+    assert args.language == "pt" and args.paste_keys == "ctrl+shift+v" and not args.cancel
 
 
 def test_running_pid(monkeypatch, tmp_path):

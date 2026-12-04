@@ -92,16 +92,48 @@ Options (given to the first press):
 |---|---|
 | `--language pt` | force the language (faster, and no wrong guesses on short phrases). Default `auto` |
 | `--auto-stop [SECONDS]` | also stop after this much silence once you have spoken (default 2 s) |
-| `--terminal` | paste with Ctrl+Shift+V, for Konsole and other terminals (they ignore Ctrl+V) |
+| `--paste-keys KEYS` | `auto`, `ctrl+v`, `ctrl+shift+v` or `shift+insert`; default: the `paste-keys` setting (see below) |
+| `--terminal` | same as `--paste-keys ctrl+shift+v` |
 | `--trailing-space` | add a space after the text, to dictate a long text in several goes |
 | `--prompt "Jarvis, Kubernetes"` | words to expect (names, jargon): Whisper spells them better |
 | `--keep-clipboard` | leave the text in the clipboard (by default the old clipboard is restored) |
 | `--no-paste` | only print the text on stdout |
 | `--cancel` | stop the recording in progress and throw it away |
 
-A useful set of shortcuts: one for `dictate --language pt`, one for `dictate --language en`, one
-for `dictate --terminal`, and one for `dictate --cancel`. The desktop guide shows how to create
-them.
+A useful set of shortcuts: one for `dictate --language pt`, one for `dictate --language en` and
+one for `dictate --cancel`. The desktop guide shows how to create them.
+
+### Paste keys (terminals)
+
+Terminals do not paste on Ctrl+V: they send it to the program (a shell, or a prompt_toolkit app such
+as the Jarvis agent, takes it as "insert the next key literally", so nothing appears). They paste
+on Ctrl+Shift+V instead, which most other apps do not treat as a plain paste (LibreOffice opens
+"Paste Special", the VS Code editor does nothing).
+
+So by default (`paste-keys = auto`) `dictate` looks at the focused window when it pastes:
+Ctrl+Shift+V when it is a terminal (one of `terminal-apps`), Ctrl+V anywhere else. One shortcut
+works everywhere. The setting is kept per machine:
+
+```bash
+jarvis-stt config list                            # settings, values, and the file they live in
+jarvis-stt config set paste-keys ctrl+shift+v     # always Ctrl+Shift+V (or ctrl+v, shift+insert)
+jarvis-stt config unset paste-keys                # back to auto
+jarvis-stt config active-window                   # focus a window within 3 s: shows its class
+jarvis-stt config set terminal-apps konsole,kitty,my-terminal   # replaces the list
+```
+
+A terminal that is not recognised: run `config active-window`, focus it, and add the `class` it
+prints to `terminal-apps` (`config get terminal-apps` gives the current list to copy). Finding the
+focused window needs desktop support (KDE Plasma on Wayland so far); elsewhere `auto` means
+Ctrl+V.
+
+**Terminals inside an editor** (VS Code, …) share the window with the editor, so `auto` cannot
+tell them apart and uses Ctrl+V. Make the editor paste on Ctrl+V in its terminal too. In VS Code,
+add to `keybindings.json` (Ctrl+Shift+P → "Preferences: Open Keyboard Shortcuts (JSON)"):
+
+```json
+{ "key": "ctrl+v", "command": "workbench.action.terminal.paste", "when": "terminalFocus" }
+```
 
 Without a running daemon, `dictate` loads the models itself on every use (a few seconds more).
 
@@ -141,6 +173,6 @@ jarvis-stt service install --host 0.0.0.0 --token "$(openssl rand -hex 16)"
 | Nothing happens on the shortcut | run the same command in a terminal and read the error; use the full path to `jarvis-stt` in the shortcut (`command -v jarvis-stt`) |
 | "Recording…" never goes away | a press was lost: click the notification, or run `jarvis-stt dictate --cancel` |
 | "No speech recognised" | microphone muted or the wrong input device: `jarvis-stt record test.wav` and listen to it |
-| The text appears in the notification but not in the app | pasting failed: `jarvis-stt paste --test` and the desktop guide; in a terminal use `--terminal` |
+| The text appears in the notification but not in the app | pasting failed: `jarvis-stt paste --test` and the desktop guide; in a terminal see [Paste keys](#paste-keys-terminals) (`jarvis-stt config active-window`) |
 | Slow (several seconds) | the daemon is not running (`jarvis-stt info`), or it fell back to the CPU because the GPU is full (`journalctl --user -u jarvis-stt`) |
 | `CUDA devices: 0` with an NVIDIA GPU | reinstall with the extra: `"jarvis-stt[cuda]"` (or `./build.sh --cuda`) |

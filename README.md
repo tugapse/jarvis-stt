@@ -53,6 +53,7 @@ jarvis-stt record samples/pt-comando.wav # record a sample, no model
 jarvis-stt bench samples/*.wav           # compare models / devices / precisions
 jarvis-stt dictate                       # for a hotkey: 1st run records, 2nd run transcribes and pastes
 jarvis-stt paste --test                  # paste a test string into the focused window
+jarvis-stt config list                   # settings of this machine (paste keys: auto = Ctrl+Shift+V in terminals)
 jarvis-stt serve                         # HTTP daemon on 127.0.0.1:8178 (see below)
 jarvis-stt service install               # run the daemon at every login (Linux, systemd)
 ```
