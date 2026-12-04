@@ -1,0 +1,13 @@
+# id	kind	text  (tab-separated; the language is the id suffix: _pt, _en)
+ex_1_pt	short command	Jarvis, que horas são?
+ex_2_pt	short command	Abre o terminal e mostra o estado do repositório.
+ex_3_pt	question	Achas que conseguimos terminar isto hoje? Se não, deixamos para amanhã de manhã.
+ex_4_pt	technical	Faz commit das alterações no ramo develop e depois corre a pipeline de testes. O ficheiro README tem de ser atualizado antes do merge.
+ex_5_pt	mixed	Preciso de fazer o deploy da API no servidor de staging antes da reunião de sexta-feira e depois enviar o link do dashboard à equipa.
+ex_6_pt	numbers	A reunião ficou marcada para dia 15 de março às 14h30, na sala 3, e o orçamento é de 2500 euros.
+ex_7_pt	dictation	Ontem à tarde fui ao mercado comprar pão, queijo da serra e umas laranjas do Algarve. Estava um calor insuportável, por isso parei num café para beber uma água fresca. Enquanto esperava, reparei que o senhor da mesa ao lado estava a ler o jornal com toda a atenção, como se o mundo dependesse daquela notícia. Quando cheguei a casa, percebi que me tinha esquecido do azeite, que era precisamente a coisa mais importante da lista.
+ex_8_pt	dictation, accents	A ação da câmara municipal foi criticada por não ter ouvido a população. Os moradores do bairro queixam-se do barulho das obras, da falta de estacionamento e da poluição. O presidente prometeu uma solução até ao fim do mês, mas ninguém acredita que isso aconteça tão depressa.
+ex_9_en	short command	Open the browser and search for the weather in Lisbon.
+ex_10_en	question	Can you summarise the last three emails from the project manager?
+ex_11_en	technical	Create a new branch called feature login, commit the changes and open a pull request on GitHub.
+ex_12_en	dictation	Last weekend I finally fixed the old bicycle that had been sitting in the garage for years. The chain was rusty, both tyres were flat and the brakes barely worked. It took me most of Saturday afternoon, but by the evening I was riding along the river, feeling surprisingly proud of such a small achievement.

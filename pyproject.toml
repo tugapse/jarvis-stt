@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis-stt"
+version = "0.1.0"
+authors = [
+  { name="Fabio Almeida", email="tugapse@gmail.com" },
+]
+description = "Local speech-to-text (European Portuguese first, any Whisper language) with faster-whisper: desktop dictation and voice input for Jarvis."
+readme = "README.md"
+requires-python = ">=3.10"
+
+dependencies = [
+    "faster-whisper>=1.1",
+    "av>=11,<19",  # PyAV 19 dropped open(metadata_errors=) that faster-whisper 1.2.1 passes
+    "sounddevice>=0.5",
+    "numpy",
+    'evdev; sys_platform == "linux"',
+]
+
+[project.optional-dependencies]
+# CUDA 12 libraries for the ctranslate2 wheels, loaded by jarvis_stt.gpu (no LD_LIBRARY_PATH/PATH
+# changes). On Windows the ctranslate2 wheel already ships cuDNN, so only cuBLAS is needed.
+cuda = [
+    'nvidia-cublas-cu12; sys_platform == "linux" or sys_platform == "win32"',
+    'nvidia-cudnn-cu12>=9,<10; sys_platform == "linux"',
+]
+dev = ["pytest", "build"]
+
+[project.scripts]
+jarvis-stt = "jarvis_stt.cli:main"
+
+[project.urls]
+"Homepage" = "https://github.com/tugapse/jarvis-stt"
+"Bug Tracker" = "https://github.com/tugapse/jarvis-stt/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
