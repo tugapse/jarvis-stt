@@ -18,6 +18,8 @@ dependencies = [
     "sounddevice>=0.5",
     "numpy",
     'evdev; sys_platform == "linux"',
+    'jeepney>=0.7; sys_platform == "linux"',  # D-Bus: asks KWin for the focused window (paste_keys=auto)
+    'tomli; python_version < "3.11"',
 ]
 
 [project.optional-dependencies]

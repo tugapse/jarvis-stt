@@ -8,6 +8,7 @@ jarvis-stt: local speech-to-text with faster-whisper (European Portuguese first,
     jarvis-stt bench samples/*.wav             # compare models / devices / precisions
     jarvis-stt dictate                         # hotkey toggle: record / stop, transcribe, paste
     jarvis-stt paste --test                    # check pasting into the focused window
+    jarvis-stt config list                     # settings of this machine (paste keys, terminal apps)
     jarvis-stt info                            # OS, desktop, GPU, text injection backend
     jarvis-stt serve                           # HTTP daemon on 127.0.0.1:8178 (see jarvis_stt.server)
     jarvis-stt service install                 # run the daemon at every login (systemd user unit)
@@ -74,7 +75,7 @@ def cmd_record(args: argparse.Namespace) -> int:
 
 
 def cmd_paste(args: argparse.Namespace) -> int:
-    from jarvis_stt.desktop import UnsupportedDesktop, get_injector
+    from jarvis_stt.desktop import UnsupportedDesktop, get_injector, resolve_paste_keys
 
     text = PASTE_TEST_TEXT if args.test else args.text
     if not text:
@@ -88,8 +89,9 @@ def cmd_paste(args: argparse.Namespace) -> int:
     with injector:
         print(f"Focus the target window: pasting in {args.delay:.0f} s…", file=sys.stderr)
         time.sleep(args.delay)
-        injector.paste_text(text, terminal=args.terminal, restore_clipboard=not args.keep_clipboard)
-    print("Done.", file=sys.stderr)
+        keys = resolve_paste_keys(args.paste_keys, injector)
+        injector.paste_text(text, keys=keys, restore_clipboard=not args.keep_clipboard)
+    print(f"Done ({keys}).", file=sys.stderr)
     return 0
 
 
@@ -122,6 +124,9 @@ def cmd_info(args: argparse.Namespace) -> int:
     try:
         with get_injector(desktop) as injector:
             print(f"Text injection: {injector.name}")
+        from jarvis_stt import settings
+
+        print(f"Paste keys: {settings.get('paste_keys')} (jarvis-stt config list; {settings.config_path()})")
     except UnsupportedDesktop as exc:
         print(f"Text injection: unavailable — {exc}")
     print("Language models: " + ", ".join(f"{k} → {v}" for k, v in LANGUAGE_MODELS.items()))
@@ -190,10 +195,12 @@ def build_parser() -> argparse.ArgumentParser:
     dictate.add_arguments(p)
     p.set_defaults(func=dictate.run)
 
+    from jarvis_stt import settings
+
     p = sub.add_parser("paste", help="paste text into the focused window")
     p.add_argument("text", nargs="?")
     p.add_argument("--test", action="store_true", help=f"paste {PASTE_TEST_TEXT!r}")
-    p.add_argument("--terminal", action="store_true", help="use Ctrl+Shift+V")
+    settings.add_paste_keys_arguments(p)
     p.add_argument("--delay", type=float, default=3, help="seconds to focus the target window")
     p.add_argument("--keep-clipboard", action="store_true", help="leave the text in the clipboard")
     p.set_defaults(func=cmd_paste)
@@ -223,6 +230,11 @@ def build_parser() -> argparse.ArgumentParser:
                        description=service.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     service.add_arguments(p)
     p.set_defaults(func=service.run)
+
+    p = sub.add_parser("config", help="show or change the settings of this machine (paste keys…)",
+                       description=settings.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    settings.add_arguments(p)
+    p.set_defaults(func=settings.run)
 
     p = sub.add_parser("info", help="show OS, desktop, GPU and text injection backend")
     p.set_defaults(func=cmd_info)
