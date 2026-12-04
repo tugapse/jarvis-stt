@@ -13,6 +13,13 @@ From the package index (Python 3.10–3.13):
 pip install --extra-index-url https://tugapse.github.io/python-index/ "jarvis-stt[cuda]"
 ```
 
+As a standalone app (its own venv, `jarvis-stt` on the PATH), with pipx:
+
+```bash
+pipx install --pip-args="--extra-index-url https://tugapse.github.io/python-index/" "jarvis-stt[cuda]"
+jarvis-stt service install     # Linux: systemd user service, starts now and at every login
+```
+
 Leave out `[cuda]` on a machine without an NVIDIA GPU (CPU only). `[cuda]` brings the CUDA 12
 cuBLAS (and cuDNN 9 on Linux) as pip packages and loads them itself, whatever CUDA the system has.
 On Linux, `evdev` is built from source: it needs a C compiler and the Python headers
@@ -36,6 +43,7 @@ jarvis-stt record samples/pt-comando.wav # record a sample, no model
 jarvis-stt bench samples/*.wav           # compare models / devices / precisions
 jarvis-stt paste --test                  # paste a test string into the focused window
 jarvis-stt serve                         # HTTP daemon on 127.0.0.1:8178 (see below)
+jarvis-stt service install               # run the daemon at every login (Linux, systemd)
 ```
 
 The first transcription downloads the models (~3 GB for the EP model) into the Hugging Face cache.
@@ -51,12 +59,13 @@ jarvis-stt serve --host 0.0.0.0 --token SECRET     # LAN; clients send "Authoriz
 ```
 
 Options can also come from `JARVIS_STT_HOST`, `JARVIS_STT_PORT`, `JARVIS_STT_TOKEN` and
-`JARVIS_STT_IDLE_UNLOAD`; command-line flags win. On Linux, `contrib/jarvis-stt.service` runs it as
-a systemd user service.
+`JARVIS_STT_IDLE_UNLOAD`; command-line flags win. On Linux, `jarvis-stt service install [--host … --port …
+--token … --idle-unload …]` writes a systemd user unit that runs it at login (`service status`,
+`service uninstall`); rerun it to change the options.
 
 | Endpoint | Body / query | Response |
 |---|---|---|
-| `POST /transcribe` | the audio (`audio/wav` 16 kHz mono int16 is the fast path; other rates, mp3, ogg, flac, webm work too, decoded with PyAV); `?language=auto\|pt\|en\|…` (default `auto`) | `{"text", "language", "language_probability", "duration", "model", "device", "queue_ms", "load_ms", "detect_ms", "transcribe_ms"}` |
+| `POST /transcribe` | the audio (`audio/wav` 16 kHz mono int16 is the fast path; other rates, mp3, ogg, flac, webm work too, decoded with PyAV); `?language=auto\|pt\|en\|…` (default `auto`); `&prompt=…` (optional, ≤ 500 chars: Whisper's initial prompt, names or words to expect, e.g. `Jarvis`) | `{"text", "language", "language_probability", "duration", "model", "device", "queue_ms", "load_ms", "detect_ms", "transcribe_ms"}` |
 | `POST /warmup` | `?language=…` (optional) | `202 {"status": "loading"\|"loaded", "models": [...]}`: loads in the background and returns at once |
 | `POST /unload` | | `{"unloaded": [...]}`: frees the GPU memory now |
 | `GET /health` | | `{"status": "ok", "version", "loaded": [languages], "models", "devices", "busy", "queued", "loading", "device", "compute_type", "idle_unload_s"}` |

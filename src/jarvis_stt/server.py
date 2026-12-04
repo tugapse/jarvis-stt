@@ -41,6 +41,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8178
 DEFAULT_IDLE_UNLOAD = 600  # seconds; 0 = never
 MAX_BODY = 50 * 1024 * 1024  # 50 MB ≈ 26 min of 16 kHz int16
+MAX_PROMPT = 500  # characters; Whisper keeps at most ~half its 448-token context for it
 LANGUAGE_CHARS = set("abcdefghijklmnopqrstuvwxyz*")
 
 
@@ -64,7 +65,7 @@ class Service:
 
     # -- requests ---------------------------------------------------------------------------------
 
-    def transcribe(self, audio, language: str = "auto") -> dict:
+    def transcribe(self, audio, language: str = "auto", prompt: str | None = None) -> dict:
         t0 = time.monotonic()
         with self.state:
             self.queued += 1
@@ -74,7 +75,7 @@ class Service:
                 self.queued -= 1
                 self.busy = True
             try:
-                r = self.transcriber.transcribe(audio, language)
+                r = self.transcriber.transcribe(audio, language, prompt)
             finally:
                 with self.state:
                     self.busy = False
@@ -267,9 +268,13 @@ def make_handler(service: Service, token: str | None):
             elif url.path == "/unload":
                 self._send(HTTPStatus.OK, {"unloaded": service.unload()})
             else:
-                self._transcribe(body, language)
+                prompt = query.get("prompt", [""])[0].strip()
+                if len(prompt) > MAX_PROMPT:
+                    self._send(*_json_error(HTTPStatus.BAD_REQUEST, f"prompt longer than {MAX_PROMPT} characters"))
+                    return
+                self._transcribe(body, language, prompt or None)
 
-        def _transcribe(self, body: bytes, language: str) -> None:
+        def _transcribe(self, body: bytes, language: str, prompt: str | None = None) -> None:
             from jarvis_stt.audio import AudioDecodeError, decode_audio_bytes
 
             if not body:
@@ -284,7 +289,7 @@ def make_handler(service: Service, token: str | None):
                 self._send(*_json_error(HTTPStatus.BAD_REQUEST, "the audio is empty"))
                 return
             try:
-                self._send(HTTPStatus.OK, service.transcribe(audio, language))
+                self._send(HTTPStatus.OK, service.transcribe(audio, language, prompt))
             except Exception as exc:
                 from jarvis_stt.engine import is_out_of_memory
 

@@ -33,14 +33,15 @@ class FakeModel:
             raise RuntimeError("CUDA failed with error out of memory")
         return ("en" if audio.mean() > 0 else "pt"), 0.93, []
 
-    def transcribe(self, audio, language, task, vad_filter, beam_size):
+    def transcribe(self, audio, language, task, vad_filter, beam_size, initial_prompt=None):
         with FakeModel.lock:
             FakeModel.active += 1
             FakeModel.max_active = max(FakeModel.max_active, FakeModel.active)
         time.sleep(0.05)
         with FakeModel.lock:
             FakeModel.active -= 1
-        return iter([SimpleNamespace(text=f" {language} via {self.name} ")]), SimpleNamespace(duration=len(audio) / 16000)
+        text = f" {language} via {self.name}" + (f" [{initial_prompt}]" if initial_prompt else "") + " "
+        return iter([SimpleNamespace(text=text)]), SimpleNamespace(duration=len(audio) / 16000)
 
 
 class FakeTranscriber(Transcriber):
@@ -127,6 +128,7 @@ def test_transcribe_forced_language_and_other_rate(daemon):
     ("/transcribe", "POST", b"", 400),
     ("/transcribe", "POST", b"not audio at all", 415),
     ("/transcribe?language=english!", "POST", b"x", 400),
+    ("/transcribe?prompt=" + "x" * 501, "POST", b"x", 400),
     ("/transcribe", "GET", None, 405),
     ("/nope", "GET", None, 404),
     ("/nope", "POST", b"x", 404),
@@ -240,3 +242,18 @@ def test_low_free_gpu_memory_frees_before_loading(daemon):
     status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
     assert status == 200 and body["device"] == "cuda"
     assert call(daemon.url, "/health")[1]["models"] == ["ep"]  # turbo freed first: no headroom left
+
+
+def test_prompt_reaches_whisper(daemon):
+    status, body = call(daemon.url, "/transcribe?language=pt&prompt=Jarvis%2C%20Klipper", "POST", wav_bytes())
+    assert status == 200 and body["text"] == "pt via ep [Jarvis, Klipper]"
+
+
+def test_service_unit(tmp_path, monkeypatch):
+    from jarvis_stt import service
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert service.unit_path() == tmp_path / "systemd/user/jarvis-stt.service"
+    text = service.unit_text(port=8179, token="s3cret", python="/opt/my venv/bin/python")
+    assert "ExecStart='/opt/my venv/bin/python' -m jarvis_stt serve" in text
+    assert 'Environment="JARVIS_STT_PORT=8179"' in text and "JARVIS_STT_HOST" not in text

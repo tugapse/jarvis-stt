@@ -215,7 +215,8 @@ class Transcriber:
             self.models["*"], "detecting the language", lambda m: m.detect_language(audio, vad_filter=self.vad))
         return language, probability
 
-    def transcribe(self, audio: np.ndarray, language: str = "auto") -> Result:
+    def transcribe(self, audio: np.ndarray, language: str = "auto", prompt: str | None = None) -> Result:
+        """``prompt`` is Whisper's initial prompt: earlier text or names to expect ("Jarvis")."""
         self._load_s = 0.0
         probability, detect_s = None, 0.0
         if language == "auto":
@@ -228,13 +229,13 @@ class Transcriber:
         def run(model):  # called with the model already loaded: time only the run
             nonlocal t0
             t0 = time.monotonic()
-            return self._run(model, audio, language)
+            return self._run(model, audio, language, prompt)
 
         text, duration = self._retry_oom(name, "transcribing", run)
         return Result(text, language, probability, name, detect_s, time.monotonic() - t0, duration,
                       self._load_s, self.devices.get(name, self.device))
 
-    def _run(self, model, audio: np.ndarray, language: str) -> tuple[str, float]:
-        segments, info = model.transcribe(audio, language=language, task="transcribe",
-                                          vad_filter=self.vad, beam_size=self.beam_size)
+    def _run(self, model, audio: np.ndarray, language: str, prompt: str | None = None) -> tuple[str, float]:
+        segments, info = model.transcribe(audio, language=language, task="transcribe", vad_filter=self.vad,
+                                          beam_size=self.beam_size, initial_prompt=prompt or None)
         return " ".join(s.text.strip() for s in segments), info.duration  # segments is lazy: this runs it

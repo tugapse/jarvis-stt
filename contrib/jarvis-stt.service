@@ -1,4 +1,5 @@
 # systemd user service for the jarvis-stt daemon (Linux).
+# Easier: `jarvis-stt service install` writes and enables an equivalent unit. By hand:
 #   cp contrib/jarvis-stt.service ~/.config/systemd/user/
 #   (edit ExecStart if jarvis-stt is not in ~/.local/bin, e.g. a venv path)
 #   systemctl --user daemon-reload && systemctl --user enable --now jarvis-stt
