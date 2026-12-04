@@ -1,10 +1,22 @@
 .venv/
 __pycache__/
-*.wav
-*.flac
-*.mp3
 dist/
 build/
 *.egg-info/
-.pytest_cache/
 
+# Audio: recordings of the user's voice and any other audio never go into git
+training/recordings/
+samples/
+# (case-insensitive: .wav, .WAV, .Wav…)
+*.[wW][aA][vV]
+*.[fF][lL][aA][cC]
+*.[mM][pP]3
+*.[oO][gG][gG]
+*.[oO][gG][aA]
+*.[oO][pP][uU][sS]
+*.[mM]4[aA]
+*.[aA][aA][cC]
+*.[wW][eE][bB][mM]
+*.[aA][iI][fF][fF]
+*.[aA][iI][fF]
+*.[wW][mM][aA]
