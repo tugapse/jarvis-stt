@@ -19,9 +19,11 @@ class Recorder:
     no thread ever blocks on stdin.
     """
 
-    def __init__(self, max_seconds: float = 120, on_limit: Callable[[], None] | None = None):
+    def __init__(self, max_seconds: float = 120, on_limit: Callable[[], None] | None = None,
+                 on_chunk: Callable[[np.ndarray], None] | None = None):
         self.max_frames = int(max_seconds * SAMPLE_RATE)
         self.on_limit = on_limit
+        self.on_chunk = on_chunk  # called on the audio thread with each new chunk: keep it cheap
         self.chunks: "queue.Queue[np.ndarray]" = queue.Queue()
         self.frames = 0
         self.limit_hit = False
@@ -36,8 +38,11 @@ class Recorder:
                 if self.on_limit:
                     self.on_limit()
             return
-        self.chunks.put(indata[:, 0].copy())
+        chunk = indata[:, 0].copy()
+        self.chunks.put(chunk)
         self.frames += frames
+        if self.on_chunk:
+            self.on_chunk(chunk)
 
     def start(self) -> "Recorder":
         import sounddevice as sd
@@ -61,6 +66,86 @@ class Recorder:
 
     def __exit__(self, *exc) -> None:
         self.stop()
+
+
+class SilenceWatcher:
+    """Watches live audio with the Silero VAD (the one transcription uses, on the CPU) and calls
+    ``on_silence`` once speech was heard and then ``silence_s`` passed without speech, or
+    ``on_no_speech`` when nothing was said in the first ``no_speech_s``. Each is called at most once.
+
+    ``feed()`` only queues the chunk (safe from the audio callback); the VAD runs in its own thread.
+    Time is counted in samples, not wall clock. ``vad`` (windows of 512 samples -> speech
+    probabilities) replaces the Silero model in tests.
+    """
+
+    WINDOW = 512  # samples per VAD step (32 ms at 16 kHz)
+
+    def __init__(self, silence_s: float, on_silence: Callable[[], None], no_speech_s: float | None = None,
+                 on_no_speech: Callable[[], None] | None = None, threshold: float = 0.5,
+                 vad: Callable[[np.ndarray], np.ndarray] | None = None):
+        import threading
+
+        self.silence_s = silence_s
+        self.on_silence = on_silence
+        self.no_speech_s = no_speech_s
+        self.on_no_speech = on_no_speech
+        self.threshold = threshold
+        self.vad = vad
+        self.queue: "queue.Queue[np.ndarray | None]" = queue.Queue()
+        self.position = 0  # samples processed
+        self.last_speech: int | None = None  # sample position where speech was last heard
+        self.fired = False
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def feed(self, chunk: np.ndarray) -> None:
+        self.queue.put(chunk)
+
+    def start(self) -> "SilenceWatcher":
+        self.thread.start()
+        return self
+
+    def stop(self) -> None:
+        self.queue.put(None)
+
+    def _load_vad(self) -> Callable[[np.ndarray], np.ndarray]:
+        from faster_whisper.vad import get_vad_model
+
+        model = get_vad_model()
+        return lambda windows: np.asarray(model(windows)).reshape(-1)
+
+    def _run(self) -> None:
+        try:
+            vad = self.vad or self._load_vad()
+        except Exception as exc:  # no onnxruntime…: recording goes on, stopped by hand
+            print(f"[auto-stop] VAD unavailable: {exc}", file=sys.stderr)
+            return
+        pending = np.zeros(0, dtype=np.float32)
+        while not self.fired:
+            chunk = self.queue.get()
+            if chunk is None:
+                return
+            pending = np.concatenate([pending, chunk])
+            usable = len(pending) - len(pending) % self.WINDOW
+            if usable:
+                self.process(vad(pending[:usable]))
+                pending = pending[usable:]
+
+    def process(self, probabilities: np.ndarray) -> None:
+        """Advances by one window per probability and fires the callbacks when due."""
+        for p in probabilities:
+            self.position += self.WINDOW
+            if p >= self.threshold:
+                self.last_speech = self.position
+        if self.fired:
+            return
+        if self.last_speech is not None:
+            if (self.position - self.last_speech) / SAMPLE_RATE >= self.silence_s:
+                self.fired = True
+                self.on_silence()
+        elif self.no_speech_s is not None and self.position / SAMPLE_RATE >= self.no_speech_s:
+            self.fired = True
+            if self.on_no_speech:
+                self.on_no_speech()
 
 
 def record_until_enter(max_seconds: float, on_limit: Callable[[], None] | None = None) -> np.ndarray:
