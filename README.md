@@ -25,6 +25,13 @@ cuBLAS (and cuDNN 9 on Linux) as pip packages and loads them itself, whatever CU
 On Linux, `evdev` is built from source: it needs a C compiler and the Python headers
 (Ubuntu: `sudo apt install build-essential python3-dev`).
 
+From a checkout, with the scripts (a `.venv` in the folder; CUDA when `nvidia-smi` finds a GPU):
+
+```bash
+./build.sh            # --cpu, --cuda, --dev, --clean; --help
+./run.sh info         # run.sh = jarvis-stt with the same arguments, also through a symlink
+```
+
 From a checkout, for development:
 
 ```bash
