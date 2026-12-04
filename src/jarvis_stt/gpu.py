@@ -60,11 +60,25 @@ def cuda_device_count() -> int:
         return 0
 
 
-def gpu_memory_mb() -> int | None:
-    """Used memory of the first GPU in MB from nvidia-smi (whole GPU, not just this process)."""
+def gpu_memory_info() -> tuple[int, int] | None:
+    """(used, total) memory of the first GPU in MB from nvidia-smi (whole GPU, all processes)."""
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=5)
-        return int(out.stdout.split()[0]) if out.returncode == 0 else None
+        if out.returncode != 0:
+            return None
+        used, total = (int(x) for x in out.stdout.splitlines()[0].split(","))
+        return used, total
     except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
         return None
+
+
+def gpu_memory_mb() -> int | None:
+    """Used memory of the first GPU in MB (whole GPU, not just this process)."""
+    info = gpu_memory_info()
+    return info[0] if info else None
+
+
+def gpu_free_mb() -> int | None:
+    info = gpu_memory_info()
+    return info[1] - info[0] if info else None
