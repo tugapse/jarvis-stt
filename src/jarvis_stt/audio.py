@@ -106,12 +106,13 @@ def save_wav(path: str, audio: np.ndarray) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def _read_wav_16k_mono(path: str) -> np.ndarray | None:
-    """Reads a 16-bit 16 kHz WAV with the standard library (mono, or stereo averaged); None for anything else."""
+def _read_wav_16k_mono(source) -> np.ndarray | None:
+    """Reads a 16-bit 16 kHz WAV (path or file object) with the standard library (mono, or stereo
+    averaged); None for anything else."""
     import wave
 
     try:
-        with wave.open(path, "rb") as w:
+        with wave.open(source, "rb") as w:
             if w.getsampwidth() != 2 or w.getframerate() != SAMPLE_RATE or w.getnchannels() > 2:
                 return None
             channels = w.getnchannels()
@@ -131,3 +132,24 @@ def load_audio(path: str) -> np.ndarray:
     from faster_whisper import decode_audio
 
     return decode_audio(path, sampling_rate=SAMPLE_RATE)
+
+
+class AudioDecodeError(ValueError):
+    pass
+
+
+def decode_audio_bytes(data: bytes) -> np.ndarray:
+    """Decodes audio from memory (an HTTP body) to mono 16 kHz float32: 16 kHz 16-bit WAV with the
+    standard library, anything else (other rates, mp3, ogg, flac, webm…) through PyAV."""
+    import io
+
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        audio = _read_wav_16k_mono(io.BytesIO(data))
+        if audio is not None:
+            return audio
+    try:
+        from faster_whisper import decode_audio
+
+        return decode_audio(io.BytesIO(data), sampling_rate=SAMPLE_RATE)
+    except Exception as exc:  # PyAV raises its own error types
+        raise AudioDecodeError(f"cannot decode the audio: {exc}") from exc

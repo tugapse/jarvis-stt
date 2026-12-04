@@ -1,0 +1,20 @@
+# systemd user service for the jarvis-stt daemon (Linux).
+#   cp contrib/jarvis-stt.service ~/.config/systemd/user/
+#   (edit ExecStart if jarvis-stt is not in ~/.local/bin, e.g. a venv path)
+#   systemctl --user daemon-reload && systemctl --user enable --now jarvis-stt
+#   journalctl --user -u jarvis-stt -f
+[Unit]
+Description=jarvis-stt speech-to-text daemon
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/jarvis-stt serve
+# Environment=JARVIS_STT_HOST=0.0.0.0
+# Environment=JARVIS_STT_TOKEN=change-me
+# Environment=JARVIS_STT_IDLE_UNLOAD=600
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

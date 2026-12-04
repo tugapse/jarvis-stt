@@ -20,3 +20,6 @@ samples/
 *.[aA][iI][fF][fF]
 *.[aA][iI][fF]
 *.[wW][mM][aA]
+
+# Local notes for Claude (not versioned, the user's choice)
+CLAUDE.md
