@@ -6,6 +6,7 @@ jarvis-stt: local speech-to-text with faster-whisper (European Portuguese first,
     jarvis-stt transcribe --model large-v3-turbo --compute-type int8_float16   # one model for all
     jarvis-stt record samples/pt-comando.wav   # record and save, no model
     jarvis-stt bench samples/*.wav             # compare models / devices / precisions
+    jarvis-stt dictate                         # hotkey toggle: record / stop, transcribe, paste
     jarvis-stt paste --test                    # check pasting into the focused window
     jarvis-stt info                            # OS, desktop, GPU, text injection backend
     jarvis-stt serve                           # HTTP daemon on 127.0.0.1:8178 (see jarvis_stt.server)
@@ -124,6 +125,15 @@ def cmd_info(args: argparse.Namespace) -> int:
     except UnsupportedDesktop as exc:
         print(f"Text injection: unavailable — {exc}")
     print("Language models: " + ", ".join(f"{k} → {v}" for k, v in LANGUAGE_MODELS.items()))
+    from jarvis_stt.dictate import DaemonClient, default_url
+
+    url = default_url()
+    try:
+        health = DaemonClient(url, None)._request("GET", "/health", timeout=1)
+        loaded = ", ".join(health.get("models") or []) or "no models loaded"
+        print(f"Daemon: {url} running ({health.get('version')}, {loaded})")
+    except Exception:
+        print(f"Daemon: not running at {url} (start it: jarvis-stt serve, or jarvis-stt service install)")
     return 0
 
 
@@ -172,6 +182,13 @@ def build_parser() -> argparse.ArgumentParser:
                        description=bench.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     bench.add_arguments(p)
     p.set_defaults(func=bench.run)
+
+    from jarvis_stt import dictate
+
+    p = sub.add_parser("dictate", help="toggle dictation for a hotkey: record / stop, transcribe, paste",
+                       description=dictate.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    dictate.add_arguments(p)
+    p.set_defaults(func=dictate.run)
 
     p = sub.add_parser("paste", help="paste text into the focused window")
     p.add_argument("text", nargs="?")

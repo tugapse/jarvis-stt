@@ -3,7 +3,10 @@
 Local speech-to-text with [faster-whisper](https://github.com/SYSTRAN/faster-whisper): European
 Portuguese first (INESC-ID's [WhisperLv3-EP-X-CPP](https://huggingface.co/inesc-id/WhisperLv3-EP-X-CPP)),
 English and any other Whisper language through a language → model map. A dictation tool for the
-desktop and the voice input for Jarvis. Early days: see `CLAUDE.md` for the plan.
+desktop and the voice input for Jarvis.
+
+**How to use it: [docs/usage.md](docs/usage.md)** (first steps, dictation, languages,
+troubleshooting). Dictation hotkey per desktop: [KDE Plasma 6 (Wayland)](docs/desktop/kde-plasma-wayland.md).
 
 ## Install
 
@@ -48,12 +51,15 @@ jarvis-stt transcribe                    # speak, press Enter, get the text (lan
 jarvis-stt transcribe audio.wav --language pt
 jarvis-stt record samples/pt-comando.wav # record a sample, no model
 jarvis-stt bench samples/*.wav           # compare models / devices / precisions
+jarvis-stt dictate                       # for a hotkey: 1st run records, 2nd run transcribes and pastes
 jarvis-stt paste --test                  # paste a test string into the focused window
 jarvis-stt serve                         # HTTP daemon on 127.0.0.1:8178 (see below)
 jarvis-stt service install               # run the daemon at every login (Linux, systemd)
 ```
 
 The first transcription downloads the models (~3 GB for the EP model) into the Hugging Face cache.
+For desktop dictation, bind `jarvis-stt dictate` to a global shortcut: see [docs/usage.md](docs/usage.md#4-dictate-into-any-app)
+and the guide for your desktop in [docs/desktop/](docs/desktop/).
 
 ## Daemon (HTTP API)
 
@@ -107,6 +113,5 @@ curl -s -X POST --data-binary @audio.wav -H 'Content-Type: audio/wav' 'http://12
 ## Release
 
 Every push to `master` runs `.github/workflows/publish_to_pypi_pages.yml`, which builds the sdist
-and wheel and adds them to [tugapse/python-index](https://github.com/tugapse/python-index) (needs the
-`GH_PAT_INDEX_REPO` secret). **Never push to master with a version that is already published**: bump
+and wheel and adds them to [tugapse/python-index](https://github.com/tugapse/python-index). **Never push to master with a version that is already published**: bump
 `version` in `pyproject.toml` first (a republished version overwrites the wheel in the index).
