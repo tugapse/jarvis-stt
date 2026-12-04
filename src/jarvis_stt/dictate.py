@@ -6,6 +6,9 @@ transcribes and pastes the text into the focused window.
     jarvis-stt dictate --language pt      # force the language (one hotkey per language)
     jarvis-stt dictate --terminal         # paste with Ctrl+Shift+V (Konsole and other terminals)
     jarvis-stt dictate --cancel           # stop the recording and throw it away
+    jarvis-stt dictate --auto-stop        # also stop on its own after 2 s of silence
+
+Clicking the "Recording…" notification (or its Stop button) also stops; Cancel throws it away.
 
 The recording runs in the process started by the first press; later runs only signal it (SIGUSR1 =
 stop and paste, SIGUSR2 = cancel), so they return at once. The options that matter (language,
@@ -35,7 +38,9 @@ import urllib.request
 from jarvis_stt.config import SAMPLE_RATE
 
 MIN_SECONDS = 0.3  # shorter recordings (a double press) are dropped
-STOP, CANCEL = "stop", "cancel"
+AUTO_STOP_S = 2.0  # --auto-stop without a value: seconds of silence after speech
+NO_SPEECH_S = 10.0  # --auto-stop: give up when nothing was said in this long
+STOP, CANCEL, NO_SPEECH = "stop", "cancel", "no-speech"
 
 
 def state_dir() -> str:
@@ -86,19 +91,61 @@ class Notifier:
 
         self.cmd = shutil.which("notify-send") if enabled else None
         self.id: str | None = None
+        self.waiting: subprocess.Popen | None = None  # notify-send waiting for a click on an action
+
+    def _args(self, summary: str, body: str, timeout_ms: int, icon: str) -> list[str]:
+        args = [self.cmd, "-a", "jarvis-stt", "-i", icon, "-t", str(timeout_ms), "-p"]
+        if self.id:
+            args += ["-r", self.id]
+        return args
+
+    def _stop_waiting(self) -> None:
+        if self.waiting is not None:
+            self.waiting.kill()  # SIGKILL: no handler that could close the (replaced) notification
+            self.waiting.wait()
+            self.waiting = None
 
     def __call__(self, summary: str, body: str = "", timeout_ms: int = 4000, icon: str = "audio-input-microphone"):
         print(f"{summary}{': ' + body if body else ''}", file=sys.stderr)
         if not self.cmd:
             return
-        args = [self.cmd, "-a", "jarvis-stt", "-i", icon, "-t", str(timeout_ms), "-p"]
-        if self.id:
-            args += ["-r", self.id]
         try:
-            out = subprocess.run(args + [summary, body], capture_output=True, text=True, timeout=5)
+            out = subprocess.run(self._args(summary, body, timeout_ms, icon) + [summary, body],
+                                 capture_output=True, text=True, timeout=5)
             self.id = out.stdout.strip() or self.id
         except (OSError, subprocess.SubprocessError):
             pass
+        self._stop_waiting()
+
+    def ask(self, summary: str, body: str, actions: dict[str, str], on_action, timeout_ms: int = 4000,
+            icon: str = "audio-input-microphone") -> None:
+        """A notification with buttons; ``on_action(name)`` is called (from a thread) when one is
+        clicked. The name ``default`` is the click on the notification itself. Closing it does
+        nothing."""
+        print(f"{summary}{': ' + body if body else ''}", file=sys.stderr)
+        if not self.cmd:
+            return
+        args = self._args(summary, body, timeout_ms, icon)
+        for name, label in actions.items():
+            args += ["-A", f"{name}={label}"]
+        try:
+            proc = subprocess.Popen(args + [summary, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    text=True)
+        except OSError:
+            return
+        self.id = proc.stdout.readline().strip() or self.id  # printed at once, before the wait
+        self._stop_waiting()
+        self.waiting = proc
+
+        def wait():
+            for line in proc.stdout:
+                if line.strip() in actions:
+                    on_action(line.strip())
+
+        threading.Thread(target=wait, daemon=True).start()
+
+    def close(self) -> None:
+        self._stop_waiting()
 
 
 class DaemonClient:
@@ -189,7 +236,7 @@ def _claim_pid_file() -> bool:
 
 
 def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
-    from jarvis_stt.audio import Recorder
+    from jarvis_stt.audio import Recorder, SilenceWatcher
 
     outcome: list[str] = []
     done = threading.Event()
@@ -219,24 +266,36 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
             return 1
 
     try:
-        rec = Recorder(args.max_seconds, on_limit=lambda: finish(STOP))
+        watcher = None
+        if args.auto_stop:
+            watcher = SilenceWatcher(args.auto_stop, on_silence=lambda: finish(STOP), no_speech_s=NO_SPEECH_S,
+                                     on_no_speech=lambda: finish(NO_SPEECH)).start()
+        rec = Recorder(args.max_seconds, on_limit=lambda: finish(STOP), on_chunk=watcher.feed if watcher else None)
         try:
             rec.start()
         except Exception as exc:  # no microphone, PortAudio error…
             notify("jarvis-stt: microphone error", str(exc), icon="dialog-error")
             return 1
         language = "" if args.language == "auto" else f" ({args.language})"
-        notify(f"Recording{language}…", "Press the shortcut again to stop.",
-               timeout_ms=int(args.max_seconds * 1000) + 5000)
+        how = f"Stops after {args.auto_stop:g} s of silence, or click here." if args.auto_stop else \
+            "Click here or press the shortcut again to stop."
+        notify.ask(f"Recording{language}…", how, {"default": "Stop", "stop": "Stop", "cancel": "Cancel"},
+                   lambda action: finish(CANCEL if action == "cancel" else STOP),
+                   timeout_ms=int(args.max_seconds * 1000) + 5000)
         engine = None if use_daemon else LocalEngine(args.language)
         try:
             done.wait()
         finally:
             audio = rec.stop()
+            if watcher:
+                watcher.stop()
 
         if outcome[0] == CANCEL:
             notify("Dictation cancelled", timeout_ms=2000)
             return 130
+        if outcome[0] == NO_SPEECH:
+            notify("No speech heard", f"Nothing said in {NO_SPEECH_S:g} s: stopped.", timeout_ms=2500)
+            return 1
         seconds = len(audio) / SAMPLE_RATE
         if seconds < MIN_SECONDS:
             notify("Nothing recorded", timeout_ms=2000)
@@ -263,6 +322,7 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
         notify("Dictated", text if len(text) <= 200 else text[:197] + "…", timeout_ms=3000)
         return 0
     finally:
+        notify.close()
         if injector is not None:
             injector.close()
 
@@ -308,6 +368,9 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--keep-clipboard", action="store_true", help="leave the text in the clipboard")
     p.add_argument("--trailing-space", action="store_true", help="add a space after the text (for dictating in chunks)")
     p.add_argument("--prompt", help='Whisper initial prompt: names or words to expect, e.g. "Jarvis"')
+    p.add_argument("--auto-stop", type=float, nargs="?", const=AUTO_STOP_S, default=0, metavar="SECONDS",
+                   help=f"also stop after this much silence once you have spoken (default {AUTO_STOP_S:g} s; "
+                        f"gives up after {NO_SPEECH_S:g} s without speech)")
     p.add_argument("--max-seconds", type=float, default=120, help="stop on its own after this long (default 120)")
     p.add_argument("--url", default=url, help=f"daemon URL (default {url}) [JARVIS_STT_URL]")
     p.add_argument("--token", default=env["token"], help="daemon token [JARVIS_STT_TOKEN]")

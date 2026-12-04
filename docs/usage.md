@@ -76,16 +76,22 @@ jarvis-stt dictate
 
 1. **First press**: starts recording. A notification says "Recording…".
 2. Speak.
-3. **Second press**: stops, transcribes (through the daemon) and pastes the text into the focused
-   window. A notification shows the text.
+3. **Second press** (or a click on the "Recording…" notification): stops, transcribes (through the
+   daemon) and pastes the text into the focused window. A notification shows the text. The
+   notification's **Cancel** button throws the recording away.
 
-Press it once and wait 120 s and it stops on its own (`--max-seconds`).
+With `--auto-stop` it also stops on its own once you stop talking: after 2 s of silence
+(`--auto-stop 3` for 3 s). It only starts counting after it heard you speak, and gives up after
+10 s if you say nothing. Natural pauses in dictation (breathing, thinking of the next word) are
+usually under 1.5 s: 2 s suits short messages and commands, 3 s longer dictation where you stop
+to think. Without `--auto-stop`, it stops after 120 s at the latest (`--max-seconds`).
 
 Options (given to the first press):
 
 | Option | What it does |
 |---|---|
 | `--language pt` | force the language (faster, and no wrong guesses on short phrases). Default `auto` |
+| `--auto-stop [SECONDS]` | also stop after this much silence once you have spoken (default 2 s) |
 | `--terminal` | paste with Ctrl+Shift+V, for Konsole and other terminals (they ignore Ctrl+V) |
 | `--trailing-space` | add a space after the text, to dictate a long text in several goes |
 | `--prompt "Jarvis, Kubernetes"` | words to expect (names, jargon): Whisper spells them better |
@@ -133,7 +139,7 @@ jarvis-stt service install --host 0.0.0.0 --token "$(openssl rand -hex 16)"
 | Symptom | Check |
 |---|---|
 | Nothing happens on the shortcut | run the same command in a terminal and read the error; use the full path to `jarvis-stt` in the shortcut (`command -v jarvis-stt`) |
-| "Recording…" never goes away | a press was lost: run `jarvis-stt dictate --cancel` |
+| "Recording…" never goes away | a press was lost: click the notification, or run `jarvis-stt dictate --cancel` |
 | "No speech recognised" | microphone muted or the wrong input device: `jarvis-stt record test.wav` and listen to it |
 | The text appears in the notification but not in the app | pasting failed: `jarvis-stt paste --test` and the desktop guide; in a terminal use `--terminal` |
 | Slow (several seconds) | the daemon is not running (`jarvis-stt info`), or it fell back to the CPU because the GPU is full (`journalctl --user -u jarvis-stt`) |

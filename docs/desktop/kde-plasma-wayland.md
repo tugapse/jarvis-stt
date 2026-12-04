@@ -52,7 +52,9 @@ Then, in **System Settings → Keyboard → Shortcuts**:
 
 1. Click **Add New** (bottom of the list) → **Command or Script…**
 2. Command: `/home/me/.local/bin/jarvis-stt dictate --language pt` (your path from above).
-   Name: `Dictate (PT)`. Click **Add**.
+   Name: `Dictate (PT)`. Click **Add**. Type the command on one line: a line break pasted along
+   with it becomes part of the program name, and the shortcut fails with "Could not find the
+   program '…/jarvis-stt'".
 3. The new entry is selected: click **Add custom shortcut** and press the keys, e.g. **Meta+D**.
 4. **Apply**.
 
@@ -63,6 +65,7 @@ Repeat for the variants you want, for example:
 | Dictate (PT) | `…/jarvis-stt dictate --language pt` | Meta+D |
 | Dictate (EN) | `…/jarvis-stt dictate --language en` | Meta+Alt+D |
 | Dictate (terminal) | `…/jarvis-stt dictate --language pt --terminal` | Meta+Shift+D |
+| Dictate, stop on silence | `…/jarvis-stt dictate --language pt --auto-stop` | Meta+Alt+S |
 | Cancel dictation | `…/jarvis-stt dictate --cancel` | Meta+Ctrl+D |
 
 Any of the dictate shortcuts stops a recording in progress: the second press only signals the
@@ -77,8 +80,8 @@ later, edit it in the same Shortcuts page.
 
 1. Click where the text should go.
 2. Press **Meta+D**: notification "Recording (pt)…".
-3. Speak, then press **Meta+D** again: "Transcribing…", then the text is pasted and shown in a
-   notification.
+3. Speak, then press **Meta+D** again (or click the notification): "Transcribing…", then the text
+   is pasted and shown in a notification. With `--auto-stop` it stops by itself when you go quiet.
 
 The output of commands started by shortcuts goes to the user journal:
 

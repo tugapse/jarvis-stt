@@ -39,3 +39,69 @@ def test_cancel_without_recording(monkeypatch, tmp_path, capsys):
 
 def test_daemon_client_unreachable():
     assert not dictate.DaemonClient("http://127.0.0.1:9", None).available()
+
+
+def _watcher(silence_s=1.0, no_speech_s=None):
+    from jarvis_stt.audio import SilenceWatcher
+
+    events = []
+    w = SilenceWatcher(silence_s, lambda: events.append("silence"), no_speech_s, lambda: events.append("none"))
+    return w, events
+
+
+def _windows(seconds):
+    from jarvis_stt.audio import SilenceWatcher
+    from jarvis_stt.config import SAMPLE_RATE
+
+    return int(seconds * SAMPLE_RATE / SilenceWatcher.WINDOW)
+
+
+def test_silence_watcher_waits_for_speech_then_silence():
+    import numpy as np
+
+    w, events = _watcher(silence_s=1.0)
+    w.process(np.zeros(_windows(3)))  # silence before speaking: no stop
+    assert events == []
+    w.process(np.ones(_windows(2)))  # speech
+    w.process(np.zeros(_windows(0.5)))  # a short pause
+    w.process(np.ones(_windows(1)))
+    assert events == []
+    w.process(np.zeros(_windows(1.1)))
+    assert events == ["silence"]
+    w.process(np.zeros(_windows(3)))  # fires once
+    assert events == ["silence"]
+
+
+def test_silence_watcher_no_speech():
+    import numpy as np
+
+    w, events = _watcher(silence_s=1.0, no_speech_s=5)
+    w.process(np.zeros(_windows(4.9)))
+    assert events == []
+    w.process(np.zeros(_windows(0.2)))
+    assert events == ["none"]
+
+
+def test_silence_watcher_thread_with_fake_vad():
+    import numpy as np
+
+    from jarvis_stt.audio import SilenceWatcher
+    from jarvis_stt.config import SAMPLE_RATE
+
+    import threading
+
+    fired = threading.Event()
+    w = SilenceWatcher(0.5, fired.set, vad=lambda win: (np.abs(win.reshape(-1, 512)).max(axis=1) > 0.1).astype(float))
+    w.start()
+    w.feed(np.full(SAMPLE_RATE, 0.5, dtype=np.float32))  # 1 s "speech"
+    for _ in range(10):
+        w.feed(np.zeros(1000, dtype=np.float32))  # odd chunk sizes
+    assert fired.wait(2)
+    w.stop()
+
+
+def test_dictate_auto_stop_option():
+    parser = build_parser()
+    assert parser.parse_args(["dictate"]).auto_stop == 0
+    assert parser.parse_args(["dictate", "--auto-stop"]).auto_stop == 2.0
+    assert parser.parse_args(["dictate", "--auto-stop", "3"]).auto_stop == 3.0
