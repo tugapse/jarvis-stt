@@ -10,8 +10,10 @@ Change them with the CLI (or by hand):
     jarvis-stt config set paste-keys ctrl+shift+v
     jarvis-stt config set terminal-apps konsole,kitty,code
     jarvis-stt config unset paste-keys               # back to the default
+    jarvis-stt config reset                          # rewrite the file with all defaults (keeps a .bak)
     jarvis-stt config path
 
+The file is created with the defaults on the first run of any jarvis-stt command.
 A command-line flag wins over the file, the file wins over the default.
 """
 
@@ -124,14 +126,57 @@ def _toml_value(value) -> str:
     return json.dumps(value, ensure_ascii=False)  # a JSON string is a valid TOML basic string
 
 
+def render(values: dict) -> str:
+    """The whole file: every setting with its help; unset ones commented out at their default."""
+    lines = [
+        "# jarvis-stt settings for this machine.",
+        "# `jarvis-stt config list` shows the values in use; `jarvis-stt config reset` restores this file",
+        "# with the defaults. A commented-out key uses its default. Command-line flags win over this file.",
+    ]
+    for key, setting in SETTINGS.items():
+        lines.append("")
+        lines.append(f"# {setting.help}")
+        if setting.choices:
+            lines.append(f"# One of: {', '.join(setting.choices)}. Default: {_toml_value(setting.default)}")
+        prefix = "" if key in values else "# "
+        value = values.get(key, setting.default)
+        if isinstance(value, list) and len(value) > 4:
+            lines.append(f"{prefix}{key} = [")
+            lines += [f"{prefix}    {_toml_value(v)}," for v in value]
+            lines.append(f"{prefix}]")
+        else:
+            lines.append(f"{prefix}{key} = {_toml_value(value)}")
+    return "\n".join(lines) + "\n"
+
+
 def save(values: dict, path: Path | None = None) -> Path:
     path = path or config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    lines = ["# jarvis-stt settings: `jarvis-stt config list` explains each one."]
-    lines += [f"{key} = {_toml_value(values[key])}" for key in SETTINGS if key in values]
     tmp = path.with_suffix(".tmp")
-    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    tmp.write_text(render(values), encoding="utf-8")
     tmp.replace(path)
+    return path
+
+
+def reset(path: Path | None = None) -> tuple[Path, Path | None]:
+    """Writes the file with every setting at its default; an existing file is kept as config.toml.bak."""
+    path = path or config_path()
+    backup = None
+    if path.exists():
+        backup = path.with_suffix(".toml.bak")
+        path.replace(backup)
+    return save({key: setting.default for key, setting in SETTINGS.items()}, path), backup
+
+
+def ensure_file(path: Path | None = None) -> Path | None:
+    """Creates the file with the defaults on the first run; returns its path when it was created."""
+    path = path or config_path()
+    if path.exists():
+        return None
+    try:
+        save({key: setting.default for key, setting in SETTINGS.items()}, path)
+    except OSError:  # read-only home, etc.: the defaults still apply
+        return None
     return path
 
 
@@ -175,6 +220,9 @@ def run(args: argparse.Namespace) -> int:
         elif args.action == "unset":
             unset(args.key)
             print(f"{_key(args.key).replace('_', '-')} = {_show(get(args.key))}  (default)")
+        elif args.action == "reset":
+            _, backup = reset()
+            print(f"Settings reset to the defaults in {path}" + (f" (old file: {backup})" if backup else ""))
         elif args.action == "active-window":
             return _active_window(args.delay)
     except (KeyError, ValueError) as exc:
@@ -225,5 +273,6 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     q.add_argument("value")
     q = sub.add_parser("unset", help="back to the default")
     q.add_argument("key")
+    sub.add_parser("reset", help="rewrite the file with every setting at its default (keeps a .bak)")
     q = sub.add_parser("active-window", help="show the focused window's class (for terminal-apps)")
     q.add_argument("--delay", type=float, default=3, help="seconds to focus the window (default 3)")
