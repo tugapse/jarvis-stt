@@ -120,7 +120,13 @@ jarvis-stt config set paste-keys ctrl+shift+v     # always Ctrl+Shift+V (or ctrl
 jarvis-stt config unset paste-keys                # back to auto
 jarvis-stt config active-window                   # focus a window within 3 s: shows its class
 jarvis-stt config set terminal-apps konsole,kitty,my-terminal   # replaces the list
+jarvis-stt config reset                           # every setting back to its default (keeps a .bak)
 ```
+
+The file (`~/.config/jarvis-stt/config.toml`, `%APPDATA%\jarvis-stt\config.toml` on Windows) is
+created with the defaults the first time any `jarvis-stt` command runs. Each setting has a comment
+that explains it. A commented-out key uses its default. You can edit the file by hand or with
+`config set`/`unset`, which keep the comments.
 
 A terminal that is not recognised: run `config active-window`, focus it, and add the `class` it
 prints to `terminal-apps` (`config get terminal-apps` gives the current list to copy). Finding the

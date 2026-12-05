@@ -243,6 +243,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    from jarvis_stt import settings
+
+    resetting = args.func is settings.run and args.action == "reset"
+    created = None if resetting else settings.ensure_file()
+    if created:
+        print(f"Created the settings file {created} (jarvis-stt config list)", file=sys.stderr)
     try:
         return args.func(args)
     except KeyboardInterrupt:

@@ -89,3 +89,32 @@ def test_cli_flags():
     assert build_parser().parse_args(["dictate"]).paste_keys is None
     assert build_parser().parse_args(["paste", "x", "--paste-keys", "auto"]).paste_keys == "auto"
     assert build_parser().parse_args(["paste", "x", "--terminal"]).paste_keys == "ctrl+shift+v"
+
+
+def test_file_keeps_comments_and_unset_keys_commented(cfg):
+    settings.set_value("paste-keys", "ctrl+v")
+    text = cfg.read_text()
+    assert 'paste_keys = "ctrl+v"' in text
+    assert '# terminal_apps = [' in text  # not set: commented out at its default
+    assert "# One of: auto, ctrl+v" in text
+    assert settings.load() == {"paste_keys": "ctrl+v"}
+
+
+def test_reset_writes_defaults_and_keeps_backup(cfg):
+    settings.set_value("paste-keys", "ctrl+v")
+    path, backup = settings.reset()
+    assert path == cfg and backup.read_text().count('paste_keys = "ctrl+v"') == 1
+    assert settings.load() == {key: s.default for key, s in settings.SETTINGS.items()}
+    assert settings.reset()[1] is not None
+
+
+def test_first_run_creates_the_file(cfg, capsys):
+    from jarvis_stt.cli import main
+
+    assert main(["config", "path"]) == 0
+    assert cfg.exists()
+    assert "Created the settings file" in capsys.readouterr().err
+    assert settings.ensure_file() is None  # only once
+    cfg.unlink()
+    assert main(["config", "reset"]) == 0
+    assert not cfg.with_suffix(".toml.bak").exists()  # nothing to back up
