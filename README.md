@@ -216,8 +216,3 @@ curl -s -X POST --data-binary @audio.wav -H 'Content-Type: audio/wav' 'http://12
 | Windows | should work, untested | planned |
 | macOS | CPU only, untested | planned |
 
-## Release
-
-Every push to `master` runs `.github/workflows/publish_to_pypi_pages.yml`, which builds the sdist
-and wheel and adds them to [tugapse/python-index](https://github.com/tugapse/python-index). **Never push to master with a version that is already published**: bump
-`version` in `pyproject.toml` first (a republished version overwrites the wheel in the index).
