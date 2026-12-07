@@ -21,23 +21,16 @@ jarvis-stt config set paste-keys ctrl+shift+v   # every paste uses Ctrl+Shift+V
 
 ## Requirements
 
-- **wl-clipboard**:
+Pasting needs **wl-clipboard** and **write access to `/dev/uinput`** (on Ubuntu it belongs to
+root only). One command installs both; it shows the root commands, asks, and runs them with sudo:
 
-  ```bash
-  sudo apt install wl-clipboard
-  ```
+```bash
+jarvis-stt setup paste            # --check: only report; --yes: do not ask
+```
 
-- **Write access to `/dev/uinput`**. On Ubuntu it belongs to root only (`crw------- root root`).
-  Allow the `input` group and join it:
-
-  ```bash
-  echo 'KERNEL=="uinput", GROUP="input", MODE="0660"' | sudo tee /etc/udev/rules.d/60-uinput.rules
-  sudo usermod -aG input "$USER"
-  sudo udevadm control --reload && sudo udevadm trigger /dev/uinput
-  # log out and in again (new group)
-  ```
-
-  Check: `ls -l /dev/uinput` shows `crw-rw---- root input` and `id -nG` lists `input`.
+It installs `wl-clipboard`, adds the udev rule `KERNEL=="uinput", GROUP="input", MODE="0660"`,
+adds you to the `input` group (effective at the next login) and gives you an ACL on
+`/dev/uinput`, so pasting works right away without logging out.
 
 `jarvis-stt info` then shows `Text injection: gnome-wayland (wl-clipboard + uinput)`.
 
@@ -99,8 +92,7 @@ journalctl --user -f | grep -i jarvis
 
 ## Troubleshooting
 
-- *Text injection: unavailable … cannot open /dev/uinput*: the udev rule or the `input` group is
-  missing, or you have not logged in again since joining it.
-- *wl-copy not found*: `sudo apt install wl-clipboard`.
+- *Text injection: unavailable … cannot open /dev/uinput* or *wl-copy not found*: run
+  `jarvis-stt setup paste`.
 - The notification shows the text but nothing is pasted: the window lost the focus while
   recording, or it is a terminal (use the `--terminal` shortcut).

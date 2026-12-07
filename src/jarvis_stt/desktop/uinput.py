@@ -2,18 +2,15 @@
 
 Keys are sent as keycodes, so the keyboard layout does not matter, and the text itself never goes
 through key events (accents like ç, ã survive). Works under any Wayland compositor and on X11.
-Needs write access to /dev/uinput: on some distributions systemd-logind gives the active user an
-ACL; otherwise install a udev rule (``KERNEL=="uinput", GROUP="input", MODE="0660"``) and add the
-user to the ``input`` group.
+Needs write access to /dev/uinput: ``jarvis-stt setup paste`` sets it up (udev rule, ``input``
+group, and an ACL for the current session).
 """
 
 import time
 
 from jarvis_stt.desktop.base import UnsupportedDesktop
 
-UINPUT_HELP = ('echo \'KERNEL=="uinput", GROUP="input", MODE="0660"\' | sudo tee /etc/udev/rules.d/60-uinput.rules; '
-               'sudo usermod -aG input "$USER"; sudo udevadm control --reload && sudo udevadm trigger /dev/uinput; '
-               "then log out and in again")
+UINPUT_HELP = "run: jarvis-stt setup paste"
 
 
 class VirtualKeyboard:
@@ -28,7 +25,7 @@ class VirtualKeyboard:
                                               ecodes.KEY_INSERT]},
                              name="jarvis-stt-keyboard")
         except (OSError, PermissionError) as exc:
-            raise UnsupportedDesktop(f"cannot open /dev/uinput ({exc}); to allow it: {UINPUT_HELP}") from exc
+            raise UnsupportedDesktop(f"cannot open /dev/uinput ({exc}); to allow it, {UINPUT_HELP}") from exc
         time.sleep(settle_s)  # the compositor needs a moment to pick up the new device
 
     def _combo(self, *keys: int) -> None:

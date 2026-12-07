@@ -8,6 +8,7 @@ jarvis-stt: local speech-to-text with faster-whisper (European Portuguese first,
     jarvis-stt bench samples/*.wav             # compare models / devices / precisions
     jarvis-stt dictate                         # hotkey toggle: record / stop, transcribe, paste
     jarvis-stt paste --test                    # check pasting into the focused window
+    jarvis-stt setup paste                     # install what pasting needs (sudo, once)
     jarvis-stt config list                     # settings of this machine (paste keys, terminal apps)
     jarvis-stt info                            # OS, desktop, GPU, text injection backend
     jarvis-stt serve                           # HTTP daemon on 127.0.0.1:8178 (see jarvis_stt.server)
@@ -235,6 +236,13 @@ def build_parser() -> argparse.ArgumentParser:
                        description=service.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     service.add_arguments(p)
     p.set_defaults(func=service.run)
+
+    from jarvis_stt import setup
+
+    p = sub.add_parser("setup", help="prepare this machine for pasting (packages, /dev/uinput access)",
+                       description=setup.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    setup.add_arguments(p)
+    p.set_defaults(func=setup.run)
 
     p = sub.add_parser("config", help="show or change the settings of this machine (paste keys…)",
                        description=settings.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

@@ -16,7 +16,7 @@ To find the focused window, jarvis-stt loads a one-line KWin script through KWin
 API (`org.kde.KWin /Scripting`) that reports the window class back over the session bus, then
 unloads it. Nothing to install or enable; `jarvis-stt config active-window` shows what it sees.
 
-Requirements:
+Requirements (`jarvis-stt setup paste` checks and installs them):
 
 - **Klipper** running (the Plasma clipboard, on by default) and `qdbus6` (package `qt6-tools`
   on Arch, `qdbus-qt6` on Debian/Ubuntu).

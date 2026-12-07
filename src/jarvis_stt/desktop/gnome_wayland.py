@@ -16,7 +16,7 @@ from jarvis_stt.desktop.uinput import VirtualKeyboard
 def _require(tool: str) -> str:
     path = shutil.which(tool)
     if not path:
-        raise UnsupportedDesktop(f"{tool} not found: install wl-clipboard (Ubuntu: sudo apt install wl-clipboard)")
+        raise UnsupportedDesktop(f"{tool} not found: run jarvis-stt setup paste (or install wl-clipboard)")
     return path
 
 
