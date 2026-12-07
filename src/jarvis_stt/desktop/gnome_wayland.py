@@ -30,7 +30,11 @@ class GnomeWaylandInjector(TextInjector):
 
     def get_clipboard(self) -> str | None:
         # --type text: only text targets; non-zero when the clipboard is empty or holds no text
-        out = subprocess.run([self.wl_paste, "--no-newline", "--type", "text"], capture_output=True, timeout=5)
+        # the app that owns the clipboard can fail to answer: then there is nothing to restore
+        try:
+            out = subprocess.run([self.wl_paste, "--no-newline", "--type", "text"], capture_output=True, timeout=2)
+        except subprocess.TimeoutExpired:
+            return None
         if out.returncode != 0:
             return None
         return out.stdout.decode("utf-8", errors="replace")
