@@ -105,3 +105,34 @@ def test_dictate_auto_stop_option():
     assert parser.parse_args(["dictate"]).auto_stop == 0
     assert parser.parse_args(["dictate", "--auto-stop"]).auto_stop == 2.0
     assert parser.parse_args(["dictate", "--auto-stop", "3"]).auto_stop == 3.0
+
+
+def test_injector_loader_returns_and_closes():
+    from jarvis_stt.dictate import InjectorLoader
+
+    class Inj:
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    loader = InjectorLoader(factory=Inj).start()
+    inj = loader.result()
+    assert isinstance(inj, Inj)
+    loader.close()
+    assert inj.closed
+
+
+def test_injector_loader_wraps_errors():
+    import pytest
+
+    from jarvis_stt.desktop import UnsupportedDesktop
+    from jarvis_stt.dictate import InjectorLoader
+
+    def boom():
+        raise PermissionError("uinput")
+
+    loader = InjectorLoader(factory=boom).start()
+    with pytest.raises(UnsupportedDesktop, match="uinput"):
+        loader.result()
+    loader.close()  # nothing to close, must not raise
