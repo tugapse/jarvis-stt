@@ -237,42 +237,78 @@ def _claim_pid_file() -> bool:
     return True
 
 
+class InjectorLoader:
+    """Creates the desktop's text injector in a background thread. ``result()`` waits for it and
+    returns it, or raises the UnsupportedDesktop it hit; ``close()`` closes it once it exists."""
+
+    def __init__(self, factory=None):
+        self.factory = factory
+        self.injector = None
+        self.error: Exception | None = None
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        try:
+            if self.factory is None:
+                from jarvis_stt.desktop import get_injector
+
+                self.factory = get_injector
+            self.injector = self.factory()
+        except Exception as exc:
+            self.error = exc
+
+    def start(self) -> "InjectorLoader":
+        self.thread.start()
+        return self
+
+    def result(self):
+        self.thread.join()
+        if self.error is not None:
+            from jarvis_stt.desktop import UnsupportedDesktop
+
+            if isinstance(self.error, UnsupportedDesktop):
+                raise self.error
+            raise UnsupportedDesktop(str(self.error)) from self.error
+        return self.injector
+
+    def close(self) -> None:
+        self.thread.join()
+        if self.injector is not None:
+            self.injector.close()
+
+
 def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
     from jarvis_stt.audio import Recorder, SilenceWatcher
 
     outcome: list[str] = []
     done = threading.Event()
 
-    def finish(what: str):
+    def finish(what: str, why: str = ""):
         if not outcome:
             outcome.append(what)
+            print(f"Stopped: {what}" + (f" ({why})" if why else ""), file=sys.stderr)
         done.set()
 
-    signal.signal(signal.SIGUSR1, lambda *_: finish(STOP))
+    signal.signal(signal.SIGUSR1, lambda *_: finish(STOP, "shortcut"))
     for sig in (signal.SIGUSR2, signal.SIGTERM, signal.SIGINT):
-        signal.signal(sig, lambda *_: finish(CANCEL))
+        signal.signal(sig, lambda *_: finish(CANCEL, "signal"))
 
     client = DaemonClient(args.url, args.token)
     use_daemon = client.available()
     if use_daemon:
         threading.Thread(target=client.warmup, args=(args.language,), daemon=True).start()
 
+    # The injector is only needed to paste: create it while recording (a uinput device can take
+    # ~2 s to appear), so the recording and its notification start at once.
+    loader = None if args.no_paste else InjectorLoader().start()
     injector = None
-    if not args.no_paste:
-        from jarvis_stt.desktop import UnsupportedDesktop, get_injector
-
-        try:
-            injector = get_injector()
-        except UnsupportedDesktop as exc:
-            notify("jarvis-stt: cannot paste", str(exc), icon="dialog-error")
-            return 1
 
     try:
         watcher = None
         if args.auto_stop:
-            watcher = SilenceWatcher(args.auto_stop, on_silence=lambda: finish(STOP), no_speech_s=NO_SPEECH_S,
-                                     on_no_speech=lambda: finish(NO_SPEECH)).start()
-        rec = Recorder(args.max_seconds, on_limit=lambda: finish(STOP), on_chunk=watcher.feed if watcher else None)
+            watcher = SilenceWatcher(args.auto_stop, on_silence=lambda: finish(STOP, f"{args.auto_stop:g} s of silence"),
+                                     no_speech_s=NO_SPEECH_S, on_no_speech=lambda: finish(NO_SPEECH)).start()
+        rec = Recorder(args.max_seconds, on_limit=lambda: finish(STOP, "time limit"), on_chunk=watcher.feed if watcher else None)
         try:
             rec.start()
         except Exception as exc:  # no microphone, PortAudio error…
@@ -282,7 +318,7 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
         how = f"Stops after {args.auto_stop:g} s of silence, or click here." if args.auto_stop else \
             "Click here or press the shortcut again to stop."
         notify.ask(f"Recording{language}…", how, {"default": "Stop", "stop": "Stop", "cancel": "Cancel"},
-                   lambda action: finish(CANCEL if action == "cancel" else STOP),
+                   lambda action: finish(CANCEL if action == "cancel" else STOP, "notification"),
                    timeout_ms=int(args.max_seconds * 1000) + 5000)
         engine = None if use_daemon else LocalEngine(args.language)
         try:
@@ -318,6 +354,14 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
             notify("No speech recognised", timeout_ms=2500)
             return 1
         print(text)
+        if loader is not None:
+            from jarvis_stt.desktop import UnsupportedDesktop
+
+            try:
+                injector = loader.result()
+            except UnsupportedDesktop as exc:
+                notify("jarvis-stt: cannot paste", f"{exc}\n\n{text}", icon="dialog-error", timeout_ms=10000)
+                return 1
         if injector is not None:
             from jarvis_stt.desktop import resolve_paste_keys
 
@@ -329,8 +373,8 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
         return 0
     finally:
         notify.close()
-        if injector is not None:
-            injector.close()
+        if loader is not None:
+            loader.close()
 
 
 def run(args: argparse.Namespace) -> int:
