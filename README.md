@@ -6,7 +6,8 @@ English and any other Whisper language through a language → model map. A dicta
 desktop and the voice input for Jarvis.
 
 **How to use it: [docs/usage.md](docs/usage.md)** (first steps, dictation, languages,
-troubleshooting). Dictation hotkey per desktop: [KDE Plasma 6 (Wayland)](docs/desktop/kde-plasma-wayland.md).
+troubleshooting). Dictation hotkey per desktop: [KDE Plasma 6 (Wayland)](docs/desktop/kde-plasma-wayland.md),
+[GNOME (Wayland, Ubuntu)](docs/desktop/gnome-wayland.md).
 Daemon options, models, GPU sharing and LAN setup: [Configuration](#configuration).
 
 ## Install
@@ -209,7 +210,8 @@ curl -s -X POST --data-binary @audio.wav -H 'Content-Type: audio/wav' 'http://12
 | | transcription | pasting into the active window |
 |---|---|---|
 | Linux, KDE Plasma (Wayland) | ✓ (CUDA or CPU) | ✓ Klipper D-Bus + `/dev/uinput` |
-| Linux, GNOME / X11 (Ubuntu) | should work, untested | planned |
+| Linux, GNOME (Wayland, Ubuntu) | ✓ (CUDA or CPU) | ✓ wl-clipboard + `/dev/uinput` (no terminal detection) |
+| Linux, X11 | should work, untested | planned |
 | Windows | should work, untested | planned |
 | macOS | CPU only, untested | planned |
 

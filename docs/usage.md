@@ -4,7 +4,8 @@ This guide covers what works on any machine. Desktop-specific setup (the dictati
 pasting into other apps needs) is in [`docs/desktop/`](desktop/):
 
 - [KDE Plasma 6 on Wayland](desktop/kde-plasma-wayland.md)
-- GNOME, X11, Windows, macOS: not yet
+- [GNOME on Wayland (Ubuntu)](desktop/gnome-wayland.md)
+- X11, Windows, macOS: not yet
 
 ## 1. Check the installation
 
@@ -130,7 +131,7 @@ that explains it. A commented-out key uses its default. You can edit the file by
 
 A terminal that is not recognised: run `config active-window`, focus it, and add the `class` it
 prints to `terminal-apps` (`config get terminal-apps` gives the current list to copy). Finding the
-focused window needs desktop support (KDE Plasma on Wayland so far); elsewhere `auto` means
+focused window needs desktop support (KDE Plasma on Wayland so far; not GNOME); elsewhere `auto` means
 Ctrl+V.
 
 **Terminals inside an editor** (VS Code, …) share the window with the editor, so `auto` cannot

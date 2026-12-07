@@ -31,7 +31,8 @@ def test_model_routing_without_loading():
 @pytest.mark.parametrize("platform, env, expected", [
     ("win32", {}, ("windows", "", "")),
     ("linux", {"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "KDE"}, ("linux", "wayland", "KDE")),
-    ("linux", {"XDG_SESSION_TYPE": "x11", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}, ("linux", "x11", "ubuntu")),
+    ("linux", {"XDG_SESSION_TYPE": "x11", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}, ("linux", "x11", "GNOME")),
+    ("linux", {"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "pop:COSMIC"}, ("linux", "wayland", "pop")),
     ("linux", {"WAYLAND_DISPLAY": "wayland-0"}, ("linux", "wayland", "")),
 ])
 def test_detect(monkeypatch, platform, env, expected):
