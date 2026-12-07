@@ -6,8 +6,10 @@ planned for that desktop.
 
 Backends:
 - KDE Plasma on Wayland: :mod:`jarvis_stt.desktop.kde_wayland` (Klipper D-Bus + uinput Ctrl+V).
-- Planned: X11 (Ubuntu on Xorg: xclip/xdotool), GNOME on Wayland (Ubuntu default: wl-copy +
-  uinput), Windows (clipboard API + SendInput), macOS (NSPasteboard + CGEvent).
+- GNOME on Wayland (Ubuntu's default): :mod:`jarvis_stt.desktop.gnome_wayland` (wl-clipboard +
+  uinput Ctrl+V).
+- Planned: X11 (Ubuntu on Xorg: xclip/xdotool), Windows (clipboard API + SendInput), macOS
+  (NSPasteboard + CGEvent).
 """
 
 import os
@@ -18,6 +20,9 @@ from jarvis_stt.desktop.base import ActiveWindow, TextInjector, UnsupportedDeskt
 
 __all__ = ["ActiveWindow", "Desktop", "TextInjector", "UnsupportedDesktop", "detect", "get_injector",
            "resolve_paste_keys"]
+
+
+KNOWN_DESKTOPS = ("KDE", "GNOME")
 
 
 @dataclass
@@ -39,7 +44,10 @@ def detect() -> Desktop:
         session = os.environ.get("XDG_SESSION_TYPE", "").lower()
         if not session:
             session = "wayland" if os.environ.get("WAYLAND_DISPLAY") else ("x11" if os.environ.get("DISPLAY") else "")
-        desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")[0]
+        # a colon-separated list, most specific first (Ubuntu: "ubuntu:GNOME"): prefer a known desktop
+        parts = [p for p in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if p]
+        known = [p for p in parts if p.upper() in KNOWN_DESKTOPS]
+        desktop = (known or parts or [""])[0]
         return Desktop("linux", session, desktop)
     return Desktop("other", "", "")
 
@@ -50,7 +58,11 @@ def get_injector(desktop: Desktop | None = None) -> TextInjector:
         from jarvis_stt.desktop.kde_wayland import KdeWaylandInjector
 
         return KdeWaylandInjector()
-    raise UnsupportedDesktop(f"no text injection for {desktop} yet (supported: linux / wayland / KDE)")
+    if desktop.os == "linux" and desktop.session == "wayland" and desktop.desktop.upper() == "GNOME":
+        from jarvis_stt.desktop.gnome_wayland import GnomeWaylandInjector
+
+        return GnomeWaylandInjector()
+    raise UnsupportedDesktop(f"no text injection for {desktop} yet (supported: linux / wayland / KDE, GNOME)")
 
 
 def is_terminal(window: ActiveWindow, terminal_apps: list[str]) -> bool:

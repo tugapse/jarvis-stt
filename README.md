@@ -6,7 +6,8 @@ English and any other Whisper language through a language → model map. A dicta
 desktop and the voice input for Jarvis.
 
 **How to use it: [docs/usage.md](docs/usage.md)** (first steps, dictation, languages,
-troubleshooting). Dictation hotkey per desktop: [KDE Plasma 6 (Wayland)](docs/desktop/kde-plasma-wayland.md).
+troubleshooting). Dictation hotkey per desktop: [KDE Plasma 6 (Wayland)](docs/desktop/kde-plasma-wayland.md),
+[GNOME (Wayland, Ubuntu)](docs/desktop/gnome-wayland.md).
 Daemon options, models, GPU sharing and LAN setup: [Configuration](#configuration).
 
 ## Install
@@ -154,6 +155,7 @@ jarvis-stt record samples/pt-comando.wav # record a sample, no model
 jarvis-stt bench samples/*.wav           # compare models / devices / precisions
 jarvis-stt dictate                       # for a hotkey: 1st run records, 2nd run transcribes and pastes
 jarvis-stt paste --test                  # paste a test string into the focused window
+jarvis-stt setup paste                   # install what pasting needs on this desktop (sudo, once)
 jarvis-stt config list                   # settings of this machine (paste keys: auto = Ctrl+Shift+V in terminals)
 jarvis-stt serve                         # HTTP daemon on 127.0.0.1:8178 (see below)
 jarvis-stt service install               # run the daemon at every login (Linux, systemd)
@@ -209,7 +211,8 @@ curl -s -X POST --data-binary @audio.wav -H 'Content-Type: audio/wav' 'http://12
 | | transcription | pasting into the active window |
 |---|---|---|
 | Linux, KDE Plasma (Wayland) | ✓ (CUDA or CPU) | ✓ Klipper D-Bus + `/dev/uinput` |
-| Linux, GNOME / X11 (Ubuntu) | should work, untested | planned |
+| Linux, GNOME (Wayland, Ubuntu) | ✓ (CUDA or CPU) | ✓ wl-clipboard + `/dev/uinput` (no terminal detection) |
+| Linux, X11 | should work, untested | planned |
 | Windows | should work, untested | planned |
 | macOS | CPU only, untested | planned |
 
