@@ -7,6 +7,7 @@ desktop and the voice input for Jarvis.
 
 **How to use it: [docs/usage.md](docs/usage.md)** (first steps, dictation, languages,
 troubleshooting). Dictation hotkey per desktop: [KDE Plasma 6 (Wayland)](docs/desktop/kde-plasma-wayland.md).
+Daemon options, models, GPU sharing and LAN setup: [Configuration](#configuration).
 
 ## Install
 
@@ -43,6 +44,106 @@ pip install -e ".[cuda,dev]"
 pytest
 ```
 
+## Configuration
+
+### Daemon options
+
+Set them as flags of `jarvis-stt serve`, as environment variables, or in the service through
+`jarvis-stt service install`. Flags win over the environment. To change the options of an
+installed service, run `service install` again with the full set: it rewrites the unit and restarts
+it.
+
+| Flag | Environment / `service install` | Default | What it does |
+|---|---|---|---|
+| `--host` | `JARVIS_STT_HOST` / `--host` | `127.0.0.1` | Address to listen on. `0.0.0.0` serves the LAN. |
+| `--port` | `JARVIS_STT_PORT` / `--port` | `8178` | TCP port. |
+| `--token` | `JARVIS_STT_TOKEN` / `--token` | none | Requires `Authorization: Bearer TOKEN` on every endpoint except `/health`. Always set one on the LAN. |
+| `--idle-unload` | `JARVIS_STT_IDLE_UNLOAD` / `--idle-unload` | `600` | Seconds without requests before the models are freed. `0` means never. |
+| `--gpu-headroom` | `JARVIS_STT_GPU_HEADROOM` / `--gpu-headroom` | `1024` | Free GPU memory (MB) that must remain after loading a model; otherwise the model runs on the CPU. Lower it when the GPU is shared with an LLM (see below). |
+| `--model` | (flag only) | language map | Uses this one model for every language, e.g. `large-v3-turbo`. |
+| `--compute-type` | (flag only) | `int8_float16` on CUDA, `int8` on the CPU | Precision. `int8` and `int8_float16` take the same memory. `float16` takes about twice as much. |
+| `--device` | (flag only) | `auto` | `cuda` or `cpu` forces a device. |
+| `--warmup` | (flag only) | off | Loads the models at startup. |
+| `--no-vad` | (flag only) | off | Does not cut silences with the Silero VAD. |
+
+`service install` does not take the flag-only options. To add them, use a systemd drop-in. It
+survives `service install`:
+
+```bash
+mkdir -p ~/.config/systemd/user/jarvis-stt.service.d
+cat > ~/.config/systemd/user/jarvis-stt.service.d/options.conf <<'CONF'
+[Service]
+ExecStart=
+ExecStart=/path/to/python -m jarvis_stt serve --compute-type int8
+CONF
+systemctl --user daemon-reload && systemctl --user restart jarvis-stt
+```
+
+Copy the `python` path from the `ExecStart` line of `~/.config/systemd/user/jarvis-stt.service`.
+
+### Languages and models
+
+| Language | Model | Notes |
+|---|---|---|
+| `pt` | `inesc-id/WhisperLv3-EP-X-CPP` | European Portuguese fine-tune. About 1.9 GB of GPU memory in int8. |
+| everything else, and detection | `large-v3-turbo` | Multilingual. About 1.1 GB in int8. |
+
+Clients choose the language per request with `?language=`:
+- **A fixed language** (`?language=pt`) loads only that language's model and skips detection. Use
+  it when you know the language: it is faster and needs less memory.
+- **`auto`** (the default) detects the language with the turbo model, then uses the model for that
+  language. Both models may be loaded.
+
+`--model` replaces the map with a single model for every language.
+
+### Sharing the GPU with an LLM
+
+Before loading a model on the GPU, the daemon checks that its size plus `--gpu-headroom` is free.
+If not, it first frees its other models. If that is still not enough, the model runs on the CPU
+(int8), and `device` in the response says so.
+
+The other program may free the GPU later, for example an LLM that unloads itself when idle. When
+that happens, a model on the CPU moves back to the GPU on its next request. If the model failed on
+the GPU while running, it only moves back once more memory is free than when it failed, so it is
+not reloaded on every request.
+
+Example: an 8 GB GPU with a ~6 GB LLM leaves ~2.1 GB free. The EP model (1.9 GB) runs on the CPU
+while the LLM is loaded, and on the GPU once the LLM unloads. A headroom of about 400 MB is enough
+room for a transcription. The daemon itself holds about 300 MB of CUDA context, even with no model
+loaded.
+
+### Serving the LAN
+
+```bash
+jarvis-stt service install --host 0.0.0.0 --token "$(openssl rand -base64 24)" --gpu-headroom 400
+curl -s http://127.0.0.1:8178/health       # on the server
+curl -s http://SERVER_IP:8178/health       # from another machine
+```
+
+If the server answers locally but not from another machine, open the port in its firewall. Allow
+only your LAN:
+
+```bash
+# firewalld (Fedora, Arch with firewalld): find the zone with `firewall-cmd --get-active-zones`
+sudo firewall-cmd --permanent --zone=public \
+  --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" port port="8178" protocol="tcp" accept'
+sudo firewall-cmd --reload
+# ufw (Ubuntu)
+sudo ufw allow from 192.168.1.0/24 to any port 8178 proto tcp
+```
+
+A client that gets "No route to host" while other ports on the same server answer is being
+rejected by the server's firewall.
+
+On Linux, the user service only runs while that user is logged in. To keep it running without a
+login, enable lingering: `sudo loginctl enable-linger $USER`.
+
+### Settings of this machine
+
+The desktop dictation settings, such as the paste keys and terminal apps, live in
+`~/.config/jarvis-stt/config.toml` (`%APPDATA%` on Windows). Manage them with
+`jarvis-stt config list|get|set|unset|reset`: see [docs/usage.md](docs/usage.md#paste-keys-terminals).
+
 ## Use
 
 ```bash
@@ -72,10 +173,9 @@ jarvis-stt serve                                   # http://127.0.0.1:8178
 jarvis-stt serve --host 0.0.0.0 --token SECRET     # LAN; clients send "Authorization: Bearer SECRET"
 ```
 
-Options can also come from `JARVIS_STT_HOST`, `JARVIS_STT_PORT`, `JARVIS_STT_TOKEN` and
-`JARVIS_STT_IDLE_UNLOAD`; command-line flags win. On Linux, `jarvis-stt service install [--host … --port …
---token … --idle-unload …]` writes a systemd user unit that runs it at login (`service status`,
-`service uninstall`); rerun it to change the options.
+On Linux, `jarvis-stt service install` writes a systemd user unit that runs the daemon at login
+(`service status`, `service uninstall`). For every option, its environment variable, and how to
+change them, see [Configuration](#configuration).
 
 | Endpoint | Body / query | Response |
 |---|---|---|
@@ -94,8 +194,10 @@ Behaviour:
   never). Call `/warmup` as soon as you know a request is coming, so the load (~2 s per model)
   overlaps with the user speaking.
 - **Sharing the GPU:** the GPU is shared with other programs, such as an LLM. Before loading a
-  model, the other models are freed if there wouldn't be ~1 GB left. If the GPU still runs out, the
-  model runs on the CPU, and `device` in the response says so.
+  model, the other models are freed if less than `--gpu-headroom` (1 GB by default) would remain.
+  If there is still not enough room, the model runs on the CPU, and `device` in the response says
+  so. A model on the CPU moves back to the GPU once the GPU has room again. See
+  [Sharing the GPU with an LLM](#sharing-the-gpu-with-an-llm).
 - **Token:** with a token set, every endpoint except `GET /health` needs it.
 
 ```bash

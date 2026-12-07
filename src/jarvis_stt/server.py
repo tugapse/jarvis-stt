@@ -349,4 +349,5 @@ def settings_from_env() -> dict:
         "port": number("JARVIS_STT_PORT", DEFAULT_PORT, int),
         "token": os.environ.get("JARVIS_STT_TOKEN") or None,
         "idle_unload": number("JARVIS_STT_IDLE_UNLOAD", DEFAULT_IDLE_UNLOAD, float),
+        "gpu_headroom": number("JARVIS_STT_GPU_HEADROOM", None, int),
     }

@@ -72,12 +72,18 @@ class Transcriber:
     models are freed if it would not leave ``GPU_HEADROOM_MB`` free (running a model needs room
     too), and the model goes to the CPU if it still would not. When loading or running still fails
     on the GPU, the other models are freed and it is tried again; if it still fails and
-    ``cpu_fallback`` is on, that model is loaded on the CPU (int8) and the request runs there. A
-    model stays on the CPU until it is unloaded (idle unload), then the GPU is tried again.
+    ``cpu_fallback`` is on, that model is loaded on the CPU (int8) and the request runs there.
+    ``gpu_headroom_mb`` (default ``GPU_HEADROOM_MB``) is the free GPU memory a model must leave.
+
+    The other program may free the GPU later (an LLM that unloads itself), so a model on the CPU
+    is moved back to the GPU at its next use once the GPU has room again: the headroom fits, and
+    after a GPU error, more is free than when it failed (so a model that does not fit is not
+    reloaded on every request).
     """
 
     def __init__(self, models: dict[str, str], device: str = "auto", compute_type: str | None = None,
-                 vad: bool = True, beam_size: int = 5, verbose: bool = True, cpu_fallback: bool = True):
+                 vad: bool = True, beam_size: int = 5, verbose: bool = True, cpu_fallback: bool = True,
+                 gpu_headroom_mb: int = GPU_HEADROOM_MB):
         if "*" not in models:
             raise ValueError('the language map needs a "*" entry')
         self.models = models
@@ -87,6 +93,8 @@ class Transcriber:
         self.beam_size = beam_size
         self.verbose = verbose
         self.cpu_fallback = cpu_fallback and self.device != "cpu"
+        self.gpu_headroom_mb = gpu_headroom_mb
+        self.gpu_failed_free = {}  # model name -> free GPU MB when it failed on the GPU
         self.loaded = {}  # model name -> WhisperModel
         self.devices = {}  # model name -> device it was loaded on
         self.gpu_mb = {}  # model name -> GPU memory it took when loaded (measured)
@@ -120,7 +128,7 @@ class Transcriber:
     def _gpu_short(self, name: str) -> tuple[int, int] | None:
         """(free, needed) MB when loading ``name`` would leave less than the headroom free."""
         free = gpu_free_mb()
-        need = (self.gpu_mb.get(name) or estimate_gpu_mb(name, self.compute_type)) + GPU_HEADROOM_MB
+        need = (self.gpu_mb.get(name) or estimate_gpu_mb(name, self.compute_type)) + self.gpu_headroom_mb
         return (free, need) if free is not None and free < need else None
 
     def _pick_device(self, name: str) -> str:
@@ -146,9 +154,22 @@ class Transcriber:
             self.devices.pop(name, None)
             gc.collect()
 
+    def _gpu_back(self, name: str) -> bool:
+        """True when ``name`` is on the CPU only as a fallback and the GPU has room for it now."""
+        if self.device == "cpu" or self.devices.get(name) != "cpu":
+            return False
+        free = gpu_free_mb()
+        if free is None or free <= self.gpu_failed_free.get(name, -1):
+            return False
+        need = (self.gpu_mb.get(name) or estimate_gpu_mb(name, self.compute_type)) + self.gpu_headroom_mb
+        return free >= need
+
     def model(self, name: str, device: str | None = None):
         if name in self.loaded:
-            return self.loaded[name]
+            if device is not None or not self._gpu_back(name):
+                return self.loaded[name]
+            self._say(f"GPU has room again: moving {name} from the CPU to the GPU")
+            self._drop(name)
         device = device or self._pick_device(name)
         compute_type = self.compute_type if device == self.device else DEFAULT_COMPUTE_CPU
         before = gpu_memory_mb() if device != "cpu" else None
@@ -170,11 +191,14 @@ class Transcriber:
             if model is None:
                 if not self.cpu_fallback:
                     raise
+                self.gpu_failed_free[name] = gpu_free_mb() or 0
                 device, compute_type = "cpu", DEFAULT_COMPUTE_CPU
                 self._say(f"GPU out of memory loading {name}: using the CPU ({compute_type}) instead")
                 model = self._load(name, device, compute_type)
         self.loaded[name] = model
         self.devices[name] = device
+        if device != "cpu":
+            self.gpu_failed_free.pop(name, None)
         self.load_times[name] = time.monotonic() - t0
         self._load_s += self.load_times[name]
         after = gpu_memory_mb() if before is not None and device != "cpu" else None
@@ -205,6 +229,7 @@ class Transcriber:
         names = list(self.loaded)
         self.loaded.clear()
         self.devices.clear()
+        self.gpu_failed_free.clear()
         gc.collect()
         return names
 
@@ -236,6 +261,7 @@ class Transcriber:
             self._drop(name)
         if not self.cpu_fallback:
             raise error
+        self.gpu_failed_free[name] = gpu_free_mb() or 0
         self._say(f"GPU failed {step} with {name} ({error}): using the CPU")
         return fn(self.model(name, device="cpu"))
 

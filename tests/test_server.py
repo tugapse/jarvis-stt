@@ -303,3 +303,66 @@ def test_gpu_is_tried_again_after_unload(daemon):
     call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
     call(daemon.url, "/unload", "POST", b"")
     assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cuda"
+
+
+class _Free:
+    """A settable free GPU memory (MB) for the daemon fixture."""
+
+    def __init__(self, mb):
+        self.mb = mb
+
+    def __call__(self, transcriber):
+        return self.mb
+
+
+_free_gpu = _Free(500)
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda", "gpu_free_mb": _free_gpu}], indirect=True)
+def test_model_moves_back_to_gpu_when_it_has_room(daemon):
+    _free_gpu.mb = 500  # unknown model needs ~3.8 GB + headroom: CPU
+    assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cpu"
+    _free_gpu.mb = 6000  # the LLM unloaded itself
+    status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    assert status == 200 and body["device"] == "cuda" and body["load_ms"] >= 200
+    assert call(daemon.url, "/health")[1]["devices"] == {"ep": "cuda"}
+
+
+_free_after_error = _Free(6000)
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda", "gpu_free_mb": _free_after_error}], indirect=True)
+def test_after_gpu_error_only_more_free_memory_moves_back(daemon):
+    _free_after_error.mb = 6000
+    FakeModel.gpu_run_errors = ["CUDA failed with error out of memory"]
+    assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cpu"
+    status, body = call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())
+    assert body["device"] == "cpu" and body["load_ms"] == 0  # same free memory as when it failed: stay
+    _free_after_error.mb = 7000
+    assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cuda"
+
+
+@pytest.mark.parametrize("daemon", [{"device": "cuda", "gpu_free_mb": 2400}], indirect=True)
+def test_gpu_headroom_is_configurable(daemon, monkeypatch):
+    import jarvis_stt.engine as engine
+
+    monkeypatch.setattr(engine, "estimate_gpu_mb", lambda name, compute_type: 1900)
+    assert daemon.transcriber.gpu_headroom_mb == engine.GPU_HEADROOM_MB  # 1900 + 1024 > 2400: CPU
+    assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cpu"
+    daemon.transcriber.gpu_headroom_mb = 400  # 1900 + 400 <= 2400: moves to the GPU
+    assert call(daemon.url, "/transcribe?language=pt", "POST", wav_bytes())[1]["device"] == "cuda"
+
+
+def test_service_unit_gpu_headroom():
+    from jarvis_stt import service
+
+    assert 'Environment="JARVIS_STT_GPU_HEADROOM=400"' in service.unit_text(gpu_headroom=400, python="/p")
+
+
+def test_serve_gpu_headroom_from_env(monkeypatch):
+    from jarvis_stt.server import settings_from_env
+
+    monkeypatch.setenv("JARVIS_STT_GPU_HEADROOM", "400")
+    assert settings_from_env()["gpu_headroom"] == 400
+    monkeypatch.delenv("JARVIS_STT_GPU_HEADROOM")
+    assert settings_from_env()["gpu_headroom"] is None

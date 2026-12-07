@@ -1,7 +1,7 @@
 """
 Run the daemon as a background service that starts with the session.
 
-    jarvis-stt service install [--host H --port P --token T --idle-unload S]   # write, enable, start
+    jarvis-stt service install [--host H --port P --token T --idle-unload S --gpu-headroom MB]   # write, enable, start
     jarvis-stt service status
     jarvis-stt service uninstall
 
@@ -30,10 +30,10 @@ def unit_path() -> Path:
     return config / "systemd" / "user" / UNIT_NAME
 
 
-def unit_text(host=None, port=None, token=None, idle_unload=None, python=None) -> str:
+def unit_text(host=None, port=None, token=None, idle_unload=None, python=None, gpu_headroom=None) -> str:
     python = python or sys.executable
     env = {"JARVIS_STT_HOST": host, "JARVIS_STT_PORT": port, "JARVIS_STT_TOKEN": token,
-           "JARVIS_STT_IDLE_UNLOAD": idle_unload}
+           "JARVIS_STT_IDLE_UNLOAD": idle_unload, "JARVIS_STT_GPU_HEADROOM": gpu_headroom}
     env_lines = "".join(f'Environment="{k}={v}"\n' for k, v in env.items() if v not in (None, ""))
     return (
         "# Written by `jarvis-stt service install`; rerun it to change the options.\n"
@@ -68,11 +68,11 @@ def _systemctl(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     return proc
 
 
-def install(host=None, port=None, token=None, idle_unload=None, start=True) -> Path:
+def install(host=None, port=None, token=None, idle_unload=None, start=True, gpu_headroom=None) -> Path:
     _check_supported()
     path = unit_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(unit_text(host, port, token, idle_unload))
+    path.write_text(unit_text(host, port, token, idle_unload, gpu_headroom=gpu_headroom))
     path.chmod(0o600 if token else 0o644)  # the token is a secret
     _systemctl("daemon-reload")
     if start:
@@ -105,6 +105,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     p.add_argument("--port", type=int, help="default 8178")
     p.add_argument("--token", help="require 'Authorization: Bearer TOKEN'")
     p.add_argument("--idle-unload", type=float, metavar="SECONDS", help="default 600, 0 = never")
+    p.add_argument("--gpu-headroom", type=int, metavar="MB",
+                   help="free GPU memory a model must leave, else it runs on the CPU (default 1024)")
     p.add_argument("--no-start", action="store_true", help="only write the unit")
     sub.add_parser("uninstall", help="stop, disable and remove the service")
     sub.add_parser("status", help="show the service status")
@@ -113,7 +115,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 def run(args: argparse.Namespace) -> int:
     try:
         if args.action == "install":
-            path = install(args.host, args.port, args.token, args.idle_unload, start=not args.no_start)
+            path = install(args.host, args.port, args.token, args.idle_unload, start=not args.no_start,
+                           gpu_headroom=args.gpu_headroom)
             print(f"Wrote {path}")
             print("Started; it starts at every login. Logs: journalctl --user -u jarvis-stt -f"
                   if not args.no_start else f"Start it with: systemctl --user enable --now {UNIT_NAME}")

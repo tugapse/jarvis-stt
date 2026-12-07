@@ -147,7 +147,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     from jarvis_stt.server import serve
 
     models = {"*": args.model} if args.model else LANGUAGE_MODELS
-    transcriber = Transcriber(models, device=args.device, compute_type=args.compute_type, vad=not args.no_vad)
+    extra = {} if args.gpu_headroom is None else {"gpu_headroom_mb": args.gpu_headroom}
+    transcriber = Transcriber(models, device=args.device, compute_type=args.compute_type, vad=not args.no_vad,
+                              **extra)
     try:
         serve(transcriber, host=args.host, port=args.port, token=args.token,
               idle_unload=args.idle_unload, warmup=args.warmup)
@@ -217,6 +219,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--idle-unload", type=float, default=env["idle_unload"], metavar="SECONDS",
                    help=f"free the models after this long without requests, 0 = never "
                         f"(default {env['idle_unload']:.0f}) [JARVIS_STT_IDLE_UNLOAD]")
+    p.add_argument("--gpu-headroom", type=int, default=env["gpu_headroom"], metavar="MB",
+                   help="free GPU memory a model must leave after loading, else it runs on the CPU "
+                        "and moves to the GPU once there is room (default 1024) [JARVIS_STT_GPU_HEADROOM]")
     p.add_argument("--warmup", action="store_true", help="load the models at startup")
     p.add_argument("--model", help="use this model for every language")
     p.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
