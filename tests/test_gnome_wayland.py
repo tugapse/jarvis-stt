@@ -70,3 +70,11 @@ def test_get_injector_picks_gnome(monkeypatch):
     monkeypatch.setattr(gnome_wayland.GnomeWaylandInjector, "__init__", lambda self: created.append(self))
     inj = desktop.get_injector(desktop.Desktop("linux", "wayland", "GNOME"))
     assert isinstance(inj, gnome_wayland.GnomeWaylandInjector) and created
+
+
+def test_clipboard_owner_not_answering(injector, monkeypatch):
+    def hang(cmd, **kw):
+        raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+
+    monkeypatch.setattr(gnome_wayland.subprocess, "run", hang)
+    assert injector.get_clipboard() is None

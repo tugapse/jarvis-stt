@@ -136,3 +136,38 @@ def test_injector_loader_wraps_errors():
     with pytest.raises(UnsupportedDesktop, match="uinput"):
         loader.result()
     loader.close()  # nothing to close, must not raise
+
+
+def test_notifier_ask_does_not_block(tmp_path):
+    """notify-send that never flushes its id (GNOME without stdbuf) must not stall the caller."""
+    import time
+
+    from jarvis_stt.dictate import Notifier
+
+    fake = tmp_path / "notify-send"
+    fake.write_text("#!/bin/sh\nsleep 30\n")
+    fake.chmod(0o755)
+    n = Notifier()
+    n.cmd = str(fake)
+    n.line_buffered = []
+    t = time.monotonic()
+    n.ask("Recording", "", {"stop": "Stop"}, lambda a: None, urgency="critical")
+    assert time.monotonic() - t < 3
+    n.close()
+
+
+def test_notifier_reads_id_and_actions(tmp_path):
+    import threading
+
+    from jarvis_stt.dictate import Notifier
+
+    fake = tmp_path / "notify-send"
+    fake.write_text("#!/bin/sh\necho 42\nsleep 0.2\necho stop\n")
+    fake.chmod(0o755)
+    clicked = threading.Event()
+    n = Notifier()
+    n.cmd = str(fake)
+    n.ask("Recording", "", {"stop": "Stop"}, lambda a: clicked.set())
+    assert n.id == "42"
+    assert clicked.wait(3)
+    n.close()

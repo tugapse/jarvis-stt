@@ -92,11 +92,16 @@ class Notifier:
         import shutil
 
         self.cmd = shutil.which("notify-send") if enabled else None
+        # notify-send prints the notification id with stdio: through a pipe it stays in the buffer
+        # until notify-send exits (on GNOME, when the notification is closed); stdbuf flushes it
+        self.line_buffered = ["stdbuf", "-oL"] if shutil.which("stdbuf") else []
         self.id: str | None = None
         self.waiting: subprocess.Popen | None = None  # notify-send waiting for a click on an action
 
-    def _args(self, summary: str, body: str, timeout_ms: int, icon: str) -> list[str]:
+    def _args(self, summary: str, body: str, timeout_ms: int, icon: str, urgency: str = "") -> list[str]:
         args = [self.cmd, "-a", "jarvis-stt", "-i", icon, "-t", str(timeout_ms), "-p"]
+        if urgency:
+            args += ["-u", urgency]
         if self.id:
             args += ["-r", self.id]
         return args
@@ -120,29 +125,41 @@ class Notifier:
         self._stop_waiting()
 
     def ask(self, summary: str, body: str, actions: dict[str, str], on_action, timeout_ms: int = 4000,
-            icon: str = "audio-input-microphone") -> None:
+            icon: str = "audio-input-microphone", urgency: str = "") -> None:
         """A notification with buttons; ``on_action(name)`` is called (from a thread) when one is
         clicked. The name ``default`` is the click on the notification itself. Closing it does
-        nothing."""
+        nothing. ``urgency="critical"`` keeps it on screen (GNOME hides normal ones after a few
+        seconds). Never blocks for more than ~1 s."""
+        import select
+
         print(f"{summary}{': ' + body if body else ''}", file=sys.stderr)
         if not self.cmd:
             return
-        args = self._args(summary, body, timeout_ms, icon)
+        args = self._args(summary, body, timeout_ms, icon, urgency)
         for name, label in actions.items():
             args += ["-A", f"{name}={label}"]
         try:
-            proc = subprocess.Popen(args + [summary, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                    text=True)
+            proc = subprocess.Popen(self.line_buffered + args + [summary, body], stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, text=True)
         except OSError:
             return
-        self.id = proc.stdout.readline().strip() or self.id  # printed at once, before the wait
+        # the id comes first; wait for it briefly so later notifications replace this one
+        if select.select([proc.stdout], [], [], 1.0)[0]:
+            first = proc.stdout.readline().strip()
+            if first.isdigit():
+                self.id = first
+            elif first in actions:
+                on_action(first)
         self._stop_waiting()
         self.waiting = proc
 
         def wait():
             for line in proc.stdout:
-                if line.strip() in actions:
-                    on_action(line.strip())
+                line = line.strip()
+                if line.isdigit() and not self.id:
+                    self.id = line
+                elif line in actions:
+                    on_action(line)
 
         threading.Thread(target=wait, daemon=True).start()
 
@@ -319,7 +336,7 @@ def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:
             "Click here or press the shortcut again to stop."
         notify.ask(f"Recording{language}…", how, {"default": "Stop", "stop": "Stop", "cancel": "Cancel"},
                    lambda action: finish(CANCEL if action == "cancel" else STOP, "notification"),
-                   timeout_ms=int(args.max_seconds * 1000) + 5000)
+                   timeout_ms=int(args.max_seconds * 1000) + 5000, urgency="critical")
         engine = None if use_daemon else LocalEngine(args.language)
         try:
             done.wait()
