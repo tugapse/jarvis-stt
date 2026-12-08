@@ -7,7 +7,8 @@ planned for that desktop.
 Backends:
 - KDE Plasma on Wayland: :mod:`jarvis_stt.desktop.kde_wayland` (Klipper D-Bus + uinput Ctrl+V).
 - GNOME on Wayland (Ubuntu's default): :mod:`jarvis_stt.desktop.gnome_wayland` (wl-clipboard +
-  uinput Ctrl+V).
+  uinput Ctrl+V; focused window from jarvis-stt's own GNOME Shell extension,
+  :mod:`jarvis_stt.desktop.gnome_extension`).
 - Planned: X11 (Ubuntu on Xorg: xclip/xdotool), Windows (clipboard API + SendInput), macOS
   (NSPasteboard + CGEvent).
 """

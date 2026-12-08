@@ -211,7 +211,7 @@ curl -s -X POST --data-binary @audio.wav -H 'Content-Type: audio/wav' 'http://12
 | | transcription | pasting into the active window |
 |---|---|---|
 | Linux, KDE Plasma (Wayland) | ✓ (CUDA or CPU) | ✓ Klipper D-Bus + `/dev/uinput` |
-| Linux, GNOME (Wayland, Ubuntu) | ✓ (CUDA or CPU) | ✓ wl-clipboard + `/dev/uinput` (no terminal detection) |
+| Linux, GNOME (Wayland, Ubuntu) | ✓ (CUDA or CPU) | ✓ wl-clipboard + `/dev/uinput` (terminal detection: own GNOME Shell extension) |
 | Linux, X11 | should work, untested | planned |
 | Windows | should work, untested | planned |
 | macOS | CPU only, untested | planned |

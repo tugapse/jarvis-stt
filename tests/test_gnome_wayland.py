@@ -54,7 +54,6 @@ def test_empty_clipboard(injector, monkeypatch):
 def test_paste_and_close(injector):
     injector.send_paste("ctrl+shift+v")
     assert injector.keyboard.pressed == ["ctrl+shift+v"]
-    assert injector.active_window() is None
     injector.close()
     assert injector.keyboard.closed
 
