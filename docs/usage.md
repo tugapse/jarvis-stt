@@ -131,8 +131,8 @@ that explains it. A commented-out key uses its default. You can edit the file by
 
 A terminal that is not recognised: run `config active-window`, focus it, and add the `class` it
 prints to `terminal-apps` (`config get terminal-apps` gives the current list to copy). Finding the
-focused window needs desktop support (KDE Plasma on Wayland so far; not GNOME); elsewhere `auto` means
-Ctrl+V.
+focused window needs desktop support: KDE Plasma on Wayland, and GNOME on Wayland with jarvis-stt's
+GNOME Shell extension (`jarvis-stt setup paste` installs it); elsewhere `auto` means Ctrl+V.
 
 **Terminals inside an editor** (VS Code, …) share the window with the editor, so `auto` cannot
 tell them apart and uses Ctrl+V. Make the editor paste on Ctrl+V in its terminal too. In VS Code,
