@@ -2,14 +2,15 @@
 ``wl-paste``), Ctrl+V through the virtual keyboard on /dev/uinput (:mod:`jarvis_stt.desktop.uinput`).
 
 GNOME gives Wayland clients no way to see the focused window (``Shell.Eval`` is disabled since
-GNOME 41), so ``active_window()`` returns None and paste_keys=auto falls back to Ctrl+V. Set
-``paste-keys`` in the config, or pass ``--terminal``, to paste into a terminal.
+GNOME 41): ``active_window()`` asks jarvis-stt's own GNOME Shell extension
+(:mod:`jarvis_stt.desktop.gnome_extension`, installed by ``jarvis-stt setup paste``). Without it,
+paste_keys=auto falls back to Ctrl+V; set ``paste-keys`` in the config, or pass ``--terminal``.
 """
 
 import shutil
 import subprocess
 
-from jarvis_stt.desktop.base import TextInjector, UnsupportedDesktop
+from jarvis_stt.desktop.base import ActiveWindow, TextInjector, UnsupportedDesktop
 from jarvis_stt.desktop.uinput import VirtualKeyboard
 
 
@@ -47,6 +48,11 @@ class GnomeWaylandInjector(TextInjector):
 
     def send_paste(self, keys: str = "ctrl+v") -> None:
         self.keyboard.send_paste(keys)
+
+    def active_window(self) -> ActiveWindow | None:
+        from jarvis_stt.desktop.gnome_extension import shell_active_window
+
+        return shell_active_window()
 
     def close(self) -> None:
         self.keyboard.close()

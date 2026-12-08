@@ -10,6 +10,10 @@ access to /dev/uinput (the virtual keyboard that presses Ctrl+V). Both need root
 installs the package with the distribution's package manager, adds a udev rule and the ``input``
 group, and also grants the current user an ACL on /dev/uinput so it works right away, without
 logging out. Every root command goes through ``sudo`` and is printed before it runs.
+
+On GNOME it also installs jarvis-stt's own GNOME Shell extension (in your home, no root), which
+tells jarvis-stt the focused window so paste-keys = auto uses Ctrl+Shift+V in terminals. GNOME on
+Wayland loads it at the next login.
 """
 
 import argparse
@@ -19,6 +23,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 UINPUT = "/dev/uinput"
@@ -37,10 +42,13 @@ QDBUS_NAMES = ("qdbus6", "qdbus", "qdbus-qt6")
 
 @dataclass
 class Step:
-    """One missing requirement and the commands that fix it (run as root, in order)."""
+    """One missing requirement and what fixes it: commands run as root, in order, or an action
+    run as the current user."""
     title: str
     commands: list[list[str]] = field(default_factory=list)
     note: str = ""
+    action: Callable[[], None] | None = None
+    action_help: str = ""
 
 
 def package_manager() -> str | None:
@@ -78,6 +86,24 @@ def _uinput_step(user: str) -> Step | None:
     return Step(f"{UINPUT} is not writable", commands, note)
 
 
+def _gnome_extension_step() -> Step | None:
+    from jarvis_stt.desktop import gnome_extension as ext
+
+    current, enabled = ext.files_current(), ext.is_enabled()
+    if current and enabled:
+        return None
+    if not ext.extension_dir().exists():
+        title = "the jarvis-stt GNOME Shell extension is not installed"
+    elif not current:
+        title = "the jarvis-stt GNOME Shell extension is outdated"
+    else:
+        title = "the jarvis-stt GNOME Shell extension is not enabled"
+    return Step(title, note="it tells jarvis-stt the focused window, for paste-keys = auto in terminals; "
+                            "GNOME loads it at the next login",
+                action=ext.install,
+                action_help=f"write {ext.extension_dir()} and enable it (no root)")
+
+
 def paste_steps(desktop=None, user: str | None = None) -> list[Step]:
     """What is missing for pasting on this desktop; [] when ready."""
     from jarvis_stt.desktop import detect
@@ -86,11 +112,29 @@ def paste_steps(desktop=None, user: str | None = None) -> list[Step]:
     user = user or getpass.getuser()
     if desktop.os != "linux" or desktop.session != "wayland" or desktop.desktop.upper() not in ("KDE", "GNOME"):
         raise SystemExit(f"jarvis-stt setup paste: nothing to set up for {desktop} (supported: linux / wayland / KDE, GNOME)")
+    extension_step = None
     if desktop.desktop.upper() == "GNOME":
         tool_step = _package_step("wl-copy", bool(shutil.which("wl-copy") and shutil.which("wl-paste")))
+        extension_step = _gnome_extension_step()
     else:
         tool_step = _package_step("qdbus", any(shutil.which(n) for n in QDBUS_NAMES))
-    return [s for s in (tool_step, _uinput_step(user)) if s]
+    return [s for s in (tool_step, _uinput_step(user), extension_step) if s]
+
+
+def gnome_extension_hint(desktop) -> str:
+    """What to do when the GNOME extension is installed but GNOME Shell has not loaded it."""
+    from jarvis_stt.desktop import gnome_extension as ext
+
+    if desktop.desktop.upper() != "GNOME" or not (ext.files_current() and ext.is_enabled()):
+        return ""
+    if ext.user_extensions_disabled():
+        return "GNOME has user extensions turned off: turn them on in the Extensions app."
+    try:
+        ext.shell_active_window()
+    except Exception:
+        return ("Log out and in so GNOME Shell loads the jarvis-stt extension (until then, "
+                "paste-keys = auto pastes with Ctrl+V everywhere).")
+    return ""
 
 
 def _as_root(cmd: list[str]) -> list[str]:
@@ -100,6 +144,13 @@ def _as_root(cmd: list[str]) -> list[str]:
 def apply(steps: list[Step], run=subprocess.run) -> bool:
     ok = True
     for step in steps:
+        if step.action:
+            print(f"* {step.action_help or step.title}", file=sys.stderr)
+            try:
+                step.action()
+            except Exception as exc:
+                print(f"Failed: {step.title}: {exc}", file=sys.stderr)
+                ok = False
         for cmd in step.commands:
             full = _as_root(cmd)
             print(f"$ {shlex.join(full)}", file=sys.stderr)
@@ -117,15 +168,19 @@ def cmd_paste(args: argparse.Namespace) -> int:
     steps = paste_steps(desktop)
     if not steps:
         print(f"Pasting is ready on {desktop}. Test it: jarvis-stt paste --test")
+        if hint := gnome_extension_hint(desktop):
+            print(hint)
         return 0
     print(f"Pasting on {desktop} needs:")
     for step in steps:
         print(f"  - {step.title}" + (f" ({step.note})" if step.note else ""))
         for cmd in step.commands:
             print(f"      {shlex.join(_as_root(cmd))}")
+        if step.action_help:
+            print(f"      -> {step.action_help}")
     if args.check:
         return 1
-    if any(not s.commands for s in steps):
+    if any(not s.commands and not s.action for s in steps):
         print("Some steps must be done by hand (see above).", file=sys.stderr)
     if not args.yes:
         if not sys.stdin.isatty():
@@ -140,12 +195,15 @@ def cmd_paste(args: argparse.Namespace) -> int:
         print("Still missing: " + "; ".join(s.title for s in remaining), file=sys.stderr)
         return 1
     print("Done. Test it: jarvis-stt paste --test")
+    if hint := gnome_extension_hint(desktop):
+        print(hint)
     return 0
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     sub = parser.add_subparsers(dest="what", required=True)
-    p = sub.add_parser("paste", help="install what pasting needs (clipboard tool, /dev/uinput access)")
+    p = sub.add_parser("paste", help="install what pasting needs (clipboard tool, /dev/uinput access, "
+                                       "GNOME's active-window extension)")
     p.add_argument("--check", action="store_true", help="only report what is missing (exit code 1 if anything)")
     p.add_argument("--yes", "-y", action="store_true", help="apply without asking")
     p.set_defaults(setup_func=cmd_paste)

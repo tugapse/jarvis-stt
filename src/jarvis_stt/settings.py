@@ -244,9 +244,13 @@ def _active_window(delay: float) -> int:
     with injector:
         print(f"Focus the window to check: reading it in {delay:.0f} s…", file=sys.stderr)
         time.sleep(delay)
-        window = injector.active_window()
+        try:
+            window = injector.active_window()
+        except Exception as exc:
+            print(f"Cannot read the active window: {exc}", file=sys.stderr)
+            return 1
         if window is None:
-            print("Cannot tell the active window on this desktop.", file=sys.stderr)
+            print("No window has the focus, or this desktop cannot tell.", file=sys.stderr)
             return 1
         print(f"class: {window.app_class}\nname: {window.name}\ndesktop file: {window.desktop_file}\n"
               f"title: {window.title}")
