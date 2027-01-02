@@ -1,0 +1,95 @@
+{
+  "source_path": "/desktop/__init__.py",
+  "symbols": [
+    {
+      "id": "/desktop/__init__.py#Desktop",
+      "label": "Class",
+      "name": "Desktop",
+      "parent": "",
+      "signature": "@dataclass class Desktop:",
+      "description": "Data structure that holds the detected operating system, session type, and desktop environment name. It is used to categorize the current execution environment.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/__init__.py#detect",
+      "label": "Function",
+      "name": "detect",
+      "parent": "",
+      "signature": "def detect() -> Desktop:",
+      "description": "Determines the current operating system and desktop environment by checking system properties and environment variables. It returns a Desktop object representing the detected environment.",
+      "params": {},
+      "returns": "A Desktop instance describing the OS, session, and desktop.",
+      "raises": [],
+      "side_effects": "Reads environment variables (XDG_SESSION_TYPE, WAYLAND_DISPLAY, DISPLAY, XDG_CURRENT_DESKTOP) and sys.platform.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/__init__.py#get_injector",
+      "label": "Function",
+      "name": "get_injector",
+      "parent": "",
+      "signature": "def get_injector(desktop: Desktop | None = None) -> TextInjector:",
+      "description": "Retrieves the appropriate TextInjector backend based on the provided or detected Desktop environment. It instantiates and returns the specific injector class for the detected configuration.",
+      "params": {
+        "desktop": "An optional pre-detected Desktop object; if None, detect() is called internally."
+      },
+      "returns": "An instance of TextInjector.",
+      "raises": [
+        "UnsupportedDesktop when the environment does not match supported combinations (linux/wayland/KDE or linux/wayland/GNOME)."
+      ],
+      "side_effects": "Calls detect() if no desktop is provided.",
+      "calls": [
+        "detect"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/__init__.py#is_terminal",
+      "label": "Function",
+      "name": "is_terminal",
+      "parent": "",
+      "signature": "def is_terminal(window: ActiveWindow, terminal_apps: list[str]) -> bool:",
+      "description": "Checks if the active window belongs to any application listed in the provided list of terminal applications. It compares the window's IDs against the list of known terminal application identifiers.",
+      "params": {
+        "window": "The ActiveWindow object representing the currently focused window.",
+        "terminal_apps": "A list of application identifiers considered to be terminals."
+      },
+      "returns": "True if the window is a terminal application, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "ActiveWindow.ids"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/__init__.py#resolve_paste_keys",
+      "label": "Function",
+      "name": "resolve_paste_keys",
+      "parent": "",
+      "signature": "def resolve_paste_keys(mode: str | None, injector: TextInjector, terminal_apps: list[str] | None = None, window: ActiveWindow | None = None) -> str:",
+      "description": "Determines the correct key combination for pasting based on the specified mode. If mode is 'auto', it attempts to find the active window; if that fails, it defaults to 'ctrl+v'. If the window is found, it checks if it is a terminal application to decide between 'ctrl+shift+v' and 'ctrl+v'.",
+      "params": {
+        "mode": "The desired paste mode; if None, it defaults to the value stored in settings.get(\"paste_keys\").",
+        "injector": "The TextInjector instance used to query the active window.",
+        "terminal_apps": "An optional list of terminal application identifiers.",
+        "window": "An optional ActiveWindow object representing the focused window."
+      },
+      "returns": "The string representing the key combination to use for pasting.",
+      "raises": [],
+      "side_effects": "Prints an error message to sys.stderr if active window detection fails. Reads settings from jarvis_stt.settings.",
+      "calls": [
+        "settings.get",
+        "injector.active_window",
+        "is_terminal"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

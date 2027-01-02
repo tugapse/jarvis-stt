@@ -1,0 +1,31 @@
+{
+  "component": {
+    "name": "kde_wayland.py",
+    "source_path": "/desktop/kde_wayland.py",
+    "doc_path": "/desktop/kde_wayland.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides desktop interaction capabilities specifically for KDE Plasma running on Wayland. It manages clipboard operations by executing D-Bus commands via `qdbus` targeting Klipper, and it detects the active window by injecting and running a JavaScript script through KWin's D-Bus API. It delegates keyboard injection actions, such as sending a paste command, to a `VirtualKeyboard` instance imported from `desktop/uinput.py`."
+  },
+  "graph_edges": [
+    {
+      "source": "/desktop/kde_wayland.py",
+      "target": "/desktop/base.py",
+      "relation": "imports"
+    },
+    {
+      "source": "/desktop/kde_wayland.py",
+      "target": "/desktop/uinput.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "jeepney",
+      "shutil"
+    ],
+    "has_side_effects": true
+  }
+}

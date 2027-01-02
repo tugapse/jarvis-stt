@@ -1,0 +1,27 @@
+{
+  "component": {
+    "name": "base",
+    "source_path": "/desktop/base.py",
+    "doc_path": "/desktop/base.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component defines the abstract interface for desktop interaction, primarily through the TextInjector class. It establishes a contract for injecting text into focused applications by managing clipboard operations and simulating paste actions. The TextInjector class implements a specific flow involving saving, setting, and restoring the clipboard content around a simulated paste event. It also provides an ActiveWindow dataclass for identifying application windows based on class, name, or desktop file."
+  },
+  "graph_edges": [
+    {
+      "source": "/desktop/base.py",
+      "target": "/desktop/base.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "abc",
+      "dataclasses",
+      "time"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "component": {
+    "name": "server.py",
+    "source_path": "/server.py",
+    "doc_path": "/server.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the core HTTP daemon for the Jarvis STT service, managing the lifecycle of transcription models. It exposes endpoints for transcription, model warmup, and manual unloading, controlling resource usage via idle timeouts. It handles request routing, authorization via bearer tokens, and manages concurrent access using locks to serialize state changes like loading and transcription."
+  },
+  "graph_edges": [
+    {
+      "source": "/server.py",
+      "target": "/server.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/server.py",
+      "target": "/audio.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/server.py",
+      "target": "/engine.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/server.py",
+      "target": "/service.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/server.py",
+      "target": "/cli.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "JARVIS_STT_HOST",
+      "JARVIS_STT_PORT",
+      "JARVIS_STT_TOKEN",
+      "JARVIS_STT_IDLE_UNLOAD",
+      "JARVIS_STT_GPU_HEADROOM"
+    ],
+    "external_dependencies": [
+      "hmac",
+      "json",
+      "os",
+      "sys",
+      "threading",
+      "time",
+      "http.server",
+      "urllib.parse"
+    ],
+    "has_side_effects": true
+  }
+}

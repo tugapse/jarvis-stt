@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "jarvis_stt",
+    "source_path": "/__main__.py",
+    "doc_path": "/__main__.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script acts as the primary entry point for the jarvis_stt package, orchestrating the application's startup sequence. It imports the main execution function from the jarvis_stt.cli module. Its core responsibility is to execute this main function and ensure the process terminates correctly by passing the returned exit code to sys.exit()."
+  },
+  "graph_edges": [
+    {
+      "source": "/__main__.py",
+      "target": "/cli.py",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}

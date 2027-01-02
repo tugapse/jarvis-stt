@@ -1,0 +1,202 @@
+{
+  "source_path": "/service.py",
+  "symbols": [
+    {
+      "id": "/jarvis_stt/service.py#UNIT_NAME",
+      "label": "Constant",
+      "name": "UNIT_NAME",
+      "parent": "",
+      "signature": "UNIT_NAME = \"jarvis-stt.service\"",
+      "description": "A constant string defining the name of the systemd user service unit file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#ServiceError",
+      "label": "Class",
+      "name": "ServiceError",
+      "parent": "",
+      "signature": "class ServiceError(Exception):",
+      "description": "Custom exception raised when systemd operations or environment checks fail during service management.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#unit_path",
+      "label": "Function",
+      "name": "unit_path",
+      "parent": "",
+      "signature": "def unit_path() -> Path:",
+      "description": "Determines the absolute path where the systemd user unit file should reside, typically within ~/.config/systemd/user/.",
+      "params": {},
+      "returns": "The Path object pointing to the service unit file location.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#unit_text",
+      "label": "Function",
+      "name": "unit_text",
+      "parent": "",
+      "signature": "def unit_text(host=None, port=None, token=None, idle_unload=None, python=None, gpu_headroom=None) -> str:",
+      "description": "Constructs the complete string content for the systemd unit file. It populates environment variables based on provided configuration parameters, including host, port, token, idle unload time, and GPU headroom.",
+      "params": {
+        "host": "The host address for the service.",
+        "port": "The port number for the service.",
+        "token": "The authorization token for the service.",
+        "idle_unload": "The time in seconds before the service unloads if idle.",
+        "python": "The Python executable to use for running the service (defaults to sys.executable).",
+        "gpu_headroom": "The required free GPU memory in MB."
+      },
+      "returns": "A string containing the full content of the systemd unit file.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "shlex.quote"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#_check_supported",
+      "label": "Function",
+      "name": "_check_supported",
+      "parent": "",
+      "signature": "def _check_supported() -> None:",
+      "description": "Verifies that the execution environment supports service management. It raises ServiceError if the operating system is not Linux or if the 'systemctl' command is unavailable.",
+      "params": {},
+      "returns": null,
+      "raises": [
+        "ServiceError when the platform is not Linux",
+        "ServiceError when 'systemctl' is not found"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#_systemctl",
+      "label": "Function",
+      "name": "_systemctl",
+      "parent": "",
+      "signature": "def _systemctl(*args: str, check: bool = True) -> subprocess.CompletedProcess:",
+      "description": "Executes systemctl commands with the --user flag. If 'check' is True, it raises a ServiceError if the command returns a non-zero exit code.",
+      "params": {
+        "args": "Arguments passed to systemctl (e.g., 'daemon-reload').",
+        "check": "If True, raises ServiceError on command failure (default True)."
+      },
+      "returns": "The subprocess.CompletedProcess object from the systemctl execution.",
+      "raises": [
+        "ServiceError when the systemctl command fails and check is True"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#install",
+      "label": "Function",
+      "name": "install",
+      "parent": "",
+      "signature": "def install(host=None, port=None, token=None, idle_unload=None, start=True, gpu_headroom=None) -> Path:",
+      "description": "Installs the jarvis-stt daemon as a systemd user service. It first validates the environment, generates the service file content, writes it to the correct location, sets appropriate permissions, reloads systemd, and optionally enables and restarts the service.",
+      "params": {
+        "host": "The host address to listen on.",
+        "port": "The port number for the service.",
+        "token": "The authorization token.",
+        "idle_unload": "The idle unload time in seconds.",
+        "start": "Boolean indicating whether to enable and start the service immediately (default True).",
+        "gpu_headroom": "The required free GPU memory in MB."
+      },
+      "returns": "The Path object pointing to the created service unit file.",
+      "raises": [
+        "ServiceError if environment checks fail"
+      ],
+      "side_effects": "Writes the unit file to disk; modifies systemd state by reloading, enabling, and restarting the service.",
+      "calls": [
+        "unit_path",
+        "unit_text",
+        "_systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#uninstall",
+      "label": "Function",
+      "name": "uninstall",
+      "parent": "",
+      "signature": "def uninstall() -> Path | None:",
+      "description": "Removes the jarvis-stt daemon service. It disables and stops the service, deletes the unit file from the systemd configuration directory, and reloads the systemd manager.",
+      "params": {},
+      "returns": "The Path object of the deleted file, or None if the file did not exist.",
+      "raises": [],
+      "side_effects": "Modifies systemd state by disabling and reloading; deletes the service unit file from disk.",
+      "calls": [
+        "unit_path",
+        "_systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#status",
+      "label": "Function",
+      "name": "status",
+      "parent": "",
+      "signature": "def status() -> str:",
+      "description": "Retrieves and returns the current operational status of the jarvis-stt service by querying systemctl. If the service is not found, it returns a specific message indicating its absence.",
+      "params": {},
+      "returns": "A string containing the service status output, or a message stating the service is not installed.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_systemctl"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#add_arguments",
+      "label": "Function",
+      "name": "add_arguments",
+      "parent": "",
+      "signature": "def add_arguments(parser: argparse.ArgumentParser) -> None:",
+      "description": "Configures the argument parser for the command-line interface, defining subcommands for 'install', 'uninstall', and 'status', along with specific parameters for each action.",
+      "params": {
+        "parser": "The argparse.ArgumentParser instance to attach subcommands to."
+      },
+      "returns": null,
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/service.py#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "def run(args: argparse.Namespace) -> int:",
+      "description": "Executes the main logic based on the parsed command-line arguments. It calls install, uninstall, or status based on the 'action' attribute, handling ServiceError exceptions by printing the error to stderr and returning a failure code.",
+      "params": {
+        "args": "The namespace object containing parsed command-line arguments."
+      },
+      "returns": "An integer exit code (0 for success, 1 for failure).",
+      "raises": [],
+      "side_effects": "Prints status or error messages to stdout/stderr; modifies systemd state via calls to install/uninstall.",
+      "calls": [
+        "install",
+        "uninstall",
+        "status"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

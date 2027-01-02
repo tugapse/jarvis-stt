@@ -1,0 +1,396 @@
+{
+  "source_path": "/settings.py",
+  "symbols": [
+    {
+      "id": "/settings.py#PASTE_KEYS",
+      "label": "Constant",
+      "name": "PASTE_KEYS",
+      "parent": "",
+      "signature": "PASTE_KEYS = (\"auto\", \"ctrl+v\", \"ctrl+shift+v\", \"shift+insert\")",
+      "description": "A tuple containing predefined string values representing different paste key configurations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#DEFAULT_TERMINAL_APPS",
+      "label": "Constant",
+      "name": "DEFAULT_TERMINAL_APPS",
+      "parent": "",
+      "signature": "DEFAULT_TERMINAL_APPS = [\"konsole\", \"yakuake\", \"kitty\", \"alacritty\", \"foot\", \"footclient\", \"wezterm\", \"ghostty\", \"gnome-terminal\", \"gnome-terminal-server\", \"kgx\", \"org.gnome.console\", \"ptyxis\", \"tilix\", \"terminator\", \"xterm\", \"urxvt\", \"st\", \"xfce4-terminal\", \"lxterminal\", \"qterminal\", \"mate-terminal\", \"terminology\", \"cool-retro-term\", \"tabby\", \"warp\", \"rio\", \"contour\", \"blackbox\"]",
+      "description": "A list of application identifiers (window classes/app ids) that are considered terminals for the purpose of automatic paste key detection.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#Setting",
+      "label": "Class",
+      "name": "Setting",
+      "parent": "",
+      "signature": "class Setting(object):",
+      "description": "A data structure used to define the metadata for a configuration setting, including its default value, help text, and allowed choices.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#SETTINGS",
+      "label": "Variable",
+      "name": "SETTINGS",
+      "parent": "",
+      "signature": "SETTINGS: dict[str, Setting] = { ... }",
+      "description": "A dictionary mapping setting names (keys) to their corresponding Setting objects, defining all available configuration options for the application.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#config_path",
+      "label": "Function",
+      "name": "config_path",
+      "parent": "",
+      "signature": "def config_path() -> Path:",
+      "description": "Determines and returns the absolute Path object pointing to the expected configuration file location based on the operating system (Windows or Unix-like).",
+      "params": {},
+      "returns": "The Path object pointing to the configuration file.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#_key",
+      "label": "Function",
+      "name": "_key",
+      "parent": "",
+      "signature": "def _key(name: str) -> str:",
+      "description": "Normalizes a user-provided setting name by stripping whitespace, converting to lowercase, and replacing hyphens with underscores to match internal dictionary keys.",
+      "params": {
+        "name": "The raw name of the setting provided by the user."
+      },
+      "returns": "The standardized internal key name for the setting.",
+      "raises": [
+        "KeyError when the provided name does not correspond to any known setting."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#_parse_toml",
+      "label": "Function",
+      "name": "_parse_toml",
+      "parent": "",
+      "signature": "def _parse_toml(text: str) -> dict:",
+      "description": "Parses a string containing TOML formatted data into a Python dictionary, dynamically handling whether to use tomllib or tomli based on Python version availability.",
+      "params": {
+        "text": "The string content of the configuration file."
+      },
+      "returns": "A dictionary representation of the TOML data.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#load",
+      "label": "Function",
+      "name": "load",
+      "parent": "",
+      "signature": "def load(path: Path | None = None) -> dict:",
+      "description": "Loads configuration values from the specified or default configuration file. It returns an empty dictionary if the file is not found or if parsing fails, while logging errors to stderr.",
+      "params": {
+        "path": "Optional Path object pointing to the configuration file; defaults to config_path()."
+      },
+      "returns": "A dictionary containing the successfully loaded and validated configuration values.",
+      "raises": [],
+      "side_effects": "Prints warnings/errors to sys.stderr upon file reading or parsing failure.",
+      "calls": [
+        "config_path.config_path",
+        "_parse_toml._parse_toml"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#get",
+      "label": "Function",
+      "name": "get",
+      "parent": "",
+      "signature": "def get(name: str, path: Path | None = None):",
+      "description": "Retrieves a specific configuration value. It first attempts to load the value from the configuration file; if not found, it falls back to the default value defined in the SETTINGS dictionary.",
+      "params": {
+        "name": "The name of the setting to retrieve.",
+        "path": "Optional Path object pointing to the configuration file."
+      },
+      "returns": "The stored or default value of the requested setting.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "load.load",
+        "_key._key"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#validate",
+      "label": "Function",
+      "name": "validate",
+      "parent": "",
+      "signature": "def validate(name: str, value):",
+      "description": "Checks and normalizes a configuration value based on the rules defined in the Setting object for that key. If the setting expects a list, it splits comma-separated strings; otherwise, it ensures the value is a string and checks it against defined choices.",
+      "params": {
+        "name": "The name of the setting being validated.",
+        "value": "The raw value read from the configuration file."
+      },
+      "returns": "The validated and normalized value.",
+      "raises": [
+        "ValueError when the value does not match the expected type (e.g., not a string or not a list of strings).",
+        "ValueError when a string value is not present in the allowed choices."
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#_toml_value",
+      "label": "Function",
+      "name": "_toml_value",
+      "parent": "",
+      "signature": "def _toml_value(value) -> str:",
+      "description": "Converts a Python value (list or scalar) into a string representation suitable for inclusion in a TOML file, using JSON serialization for consistency.",
+      "params": {
+        "value": "The Python object to serialize."
+      },
+      "returns": "A string representation of the value suitable for TOML.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#render",
+      "label": "Function",
+      "name": "render",
+      "parent": "",
+      "signature": "def render(values: dict) -> str:",
+      "description": "Generates the complete TOML string content for the configuration file. It iterates over all defined settings, including help text and default values, and prefixes keys with '#' if they are not present in the provided values dictionary.",
+      "params": {
+        "values": "A dictionary containing the current values for all settings."
+      },
+      "returns": "A string containing the full TOML configuration content.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_toml_value._toml_value"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#save",
+      "label": "Function",
+      "name": "save",
+      "parent": "",
+      "signature": "def save(values: dict, path: Path | None = None) -> Path:",
+      "description": "Writes the provided configuration values to the specified or default configuration file. It first renders the TOML content, writes it to a temporary file, and then atomically replaces the original file with the temporary one.",
+      "params": {
+        "values": "The dictionary of settings to save.",
+        "path": "Optional Path object where the configuration should be saved."
+      },
+      "returns": "The Path object pointing to the saved configuration file.",
+      "raises": [],
+      "side_effects": "Writes to the file system, creating directories if necessary.",
+      "calls": [
+        "config_path.config_path",
+        "render.render"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#reset",
+      "label": "Function",
+      "name": "reset",
+      "parent": "",
+      "signature": "def reset(path: Path | None = None) -> tuple[Path, Path | None]:",
+      "description": "Resets the configuration file to all default values. If the target file exists, it renames the existing file to a backup file named 'config.toml.bak' before saving the defaults.",
+      "params": {
+        "path": "Optional Path object for the configuration file."
+      },
+      "returns": "A tuple containing the path to the newly saved configuration file and the path to the created backup file, or None if no backup was made.",
+      "raises": [],
+      "side_effects": "Mutates the file system by renaming and writing files.",
+      "calls": [
+        "config_path.config_path",
+        "save.save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#ensure_file",
+      "label": "Function",
+      "name": "ensure_file",
+      "parent": "",
+      "signature": "def ensure_file(path: Path | None = None) -> Path | None:",
+      "description": "Checks if the configuration file exists. If it does not exist, it creates the file populated with all default setting values. Returns the path if it was created, or None if it already existed or if an OS error prevented creation.",
+      "params": {
+        "path": "Optional Path object for the configuration file."
+      },
+      "returns": "The path to the configuration file if it was newly created, otherwise None.",
+      "raises": [],
+      "side_effects": "Writes to the file system if the file is missing.",
+      "calls": [
+        "config_path.config_path",
+        "save.save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#set_value",
+      "label": "Function",
+      "name": "set_value",
+      "parent": "",
+      "signature": "def set_value(name: str, value, path: Path | None = None) -> Path:",
+      "description": "Updates a specific configuration setting by loading the current values, validating the new input value, and then saving the updated configuration back to the file.",
+      "params": {
+        "name": "The name of the setting to modify.",
+        "value": "The new value for the setting.",
+        "path": "Optional Path object for the configuration file."
+      },
+      "returns": "The Path object pointing to the saved configuration file.",
+      "raises": [],
+      "side_effects": "Reads and writes to the configuration file.",
+      "calls": [
+        "_key._key",
+        "load.load",
+        "validate.validate",
+        "save.save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#unset",
+      "label": "Function",
+      "name": "unset",
+      "parent": "",
+      "signature": "def unset(name: str, path: Path | None = None) -> Path:",
+      "description": "Removes a specific setting from the configuration file's current values. It then saves the modified dictionary, effectively reverting that setting to its default upon next load.",
+      "params": {
+        "name": "The name of the setting to remove from the file.",
+        "path": "Optional Path object for the configuration file."
+      },
+      "returns": "The Path object pointing to the saved configuration file.",
+      "raises": [],
+      "side_effects": "Reads and writes to the configuration file.",
+      "calls": [
+        "_key._key",
+        "load.load",
+        "save.save"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#_show",
+      "label": "Function",
+      "name": "_show",
+      "parent": "",
+      "signature": "def _show(value) -> str:",
+      "description": "Converts a value into a string representation suitable for display in command-line output, joining list elements with commas if the value is a list.",
+      "params": {
+        "value": "The value to be displayed."
+      },
+      "returns": "A comma-separated string representation of the value.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "def run(args: argparse.Namespace) -> int:",
+      "description": "Executes the main logic for configuration command-line operations based on the provided arguments. It handles actions like listing settings, getting a value, setting a value, resetting, or showing the config path, returning 0 on success or 2 on configuration error.",
+      "params": {
+        "args": "An argparse.Namespace object containing command-line arguments."
+      },
+      "returns": "An integer exit code (0 for success, 2 for configuration error).",
+      "raises": [],
+      "side_effects": "Prints output to stdout or stderr based on the command action.",
+      "calls": [
+        "config_path.config_path",
+        "load.load",
+        "get.get",
+        "set_value.set_value",
+        "unset.unset",
+        "reset.reset",
+        "_active_window._active_window"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#_active_window",
+      "label": "Function",
+      "name": "_active_window",
+      "parent": "",
+      "signature": "def _active_window(delay: float) -> int:",
+      "description": "Attempts to determine the currently focused window's details (class, name, desktop file) on the active desktop. It requires an injector to interact with the desktop environment and sleeps for the specified delay before querying the window state.",
+      "params": {
+        "delay": "The time in seconds to wait before checking the active window."
+      },
+      "returns": "An integer exit code (0 for success, 1 for failure).",
+      "raises": [],
+      "side_effects": "Interacts with the desktop environment via the injector and sleeps.",
+      "calls": [
+        "get_injector.get_injector",
+        "resolve_paste_keys.resolve_paste_keys",
+        "time.sleep"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#add_paste_keys_arguments",
+      "label": "Function",
+      "name": "add_paste_keys_arguments",
+      "parent": "",
+      "signature": "def add_paste_keys_arguments(p: argparse.ArgumentParser) -> None:",
+      "description": "Adds specific command-line arguments to an ArgumentParser instance to allow users to override the 'paste_keys' setting directly via CLI flags.",
+      "params": {
+        "p": "The argparse.ArgumentParser instance to which arguments are added."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/settings.py#add_arguments",
+      "label": "Function",
+      "name": "add_arguments",
+      "parent": "",
+      "signature": "def add_arguments(p: argparse.ArgumentParser) -> None:",
+      "description": "Configures and adds all necessary subcommands and arguments to an ArgumentParser instance to support configuration operations like 'list', 'set', 'get', 'reset', etc.",
+      "params": {
+        "p": "The argparse.ArgumentParser instance to which subcommands are added."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

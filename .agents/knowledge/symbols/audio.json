@@ -1,0 +1,401 @@
+{
+  "source_path": "/audio.py",
+  "symbols": [
+    {
+      "id": "/jarvis_stt/audio.py#Recorder",
+      "label": "Class",
+      "name": "Recorder",
+      "parent": "",
+      "signature": "class Recorder:",
+      "description": "Service that records mono 16 kHz float32 audio from the default microphone in the background. It starts the audio stream, and stops it, returning the collected audio data. Recording stops either when the maximum duration is reached or when explicitly stopped.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts and stops an audio stream using sounddevice, potentially printing status messages to stderr.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#Recorder.__init__",
+      "label": "Constructor",
+      "name": "Recorder.__init__",
+      "parent": "Recorder",
+      "signature": "def __init__(self, max_seconds: float = 120, on_limit: Callable[[], None] | None = None, on_chunk: Callable[[np.ndarray], None] | None = None):",
+      "description": "Initializes the Recorder by calculating the maximum number of frames based on the provided duration. It sets up callbacks and initializes an internal queue to store audio chunks.",
+      "params": {
+        "max_seconds": "Maximum recording duration in seconds (default 120)",
+        "on_limit": "Callback function executed when the maximum recording time is reached",
+        "on_chunk": "Callback function executed on the audio thread for each new audio chunk"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#Recorder._on_audio",
+      "label": "Method",
+      "name": "Recorder._on_audio",
+      "parent": "Recorder",
+      "signature": "def _on_audio(self, indata, frames, time_info, status):",
+      "description": "Processes incoming audio data chunks from the sounddevice stream. It checks if the maximum frame limit has been reached; if so, it triggers the limit callback. Otherwise, it copies the chunk, increments the frame count, and passes the chunk to the on_chunk callback.",
+      "params": {
+        "indata": "The incoming audio data array",
+        "frames": "The number of frames in the current chunk",
+        "time_info": "Time information about the audio stream",
+        "status": "Status information from the audio stream"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Prints status messages to stderr if the stream reports a status; modifies internal state (frames, limit_hit); puts data into self.chunks.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#Recorder.start",
+      "label": "Method",
+      "name": "Recorder.start",
+      "parent": "Recorder",
+      "signature": "def start(self) -> \"Recorder\":",
+      "description": "Initializes and starts the sounddevice input stream configured for 16 kHz, mono, float32 audio. It returns the instance of the Recorder.",
+      "params": {},
+      "returns": "The Recorder instance",
+      "raises": [],
+      "side_effects": "Starts the audio input stream.",
+      "calls": [
+        "sounddevice.InputStream"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#Recorder.stop",
+      "label": "Method",
+      "name": "Recorder.stop",
+      "parent": "Recorder",
+      "signature": "def stop(self) -> np.ndarray:",
+      "description": "Stops and closes the audio stream if it is active. It then drains all collected audio chunks from the internal queue and concatenates them into a single NumPy array, truncating the result to the maximum allowed frames.",
+      "params": {},
+      "returns": "A NumPy array containing the collected audio data, or an empty array if no data was collected",
+      "raises": [],
+      "side_effects": "Stops and closes the sounddevice stream; modifies internal state by emptying self.chunks.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#Recorder.__enter__",
+      "label": "Method",
+      "name": "Recorder.__enter__",
+      "parent": "Recorder",
+      "signature": "def __enter__(self) -> \"Recorder\":",
+      "description": "Enters the context manager by calling start() on the Recorder instance.",
+      "params": {},
+      "returns": "The Recorder instance",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "Recorder.start"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#Recorder.__exit__",
+      "label": "Method",
+      "name": "Recorder.__exit__",
+      "parent": "Recorder",
+      "signature": "def __exit__(self, *exc) -> None:",
+      "description": "Exits the context manager by calling stop() on the Recorder instance, ensuring the stream is closed.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Stops and closes the audio stream.",
+      "calls": [
+        "Recorder.stop"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher",
+      "label": "Class",
+      "name": "SilenceWatcher",
+      "parent": "",
+      "signature": "class SilenceWatcher:",
+      "description": "Service that monitors live audio input using a Voice Activity Detection (VAD) model. It runs in a background thread, feeding audio chunks and calling callbacks when silence or no speech conditions are met.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Runs a background thread; queues audio chunks; calls on_silence or on_no_speech callbacks.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher.WINDOW",
+      "label": "Constant",
+      "name": "SilenceWatcher.WINDOW",
+      "parent": "SilenceWatcher",
+      "signature": "WINDOW = 512",
+      "description": "Defines the fixed window size in samples used for each VAD processing step.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher.__init__",
+      "label": "Constructor",
+      "name": "SilenceWatcher.__init__",
+      "parent": "SilenceWatcher",
+      "signature": "def __init__(self, silence_s: float, on_silence: Callable[[], None], no_speech_s: float | None = None, on_no_speech: Callable[[], None] | None = None, threshold: float = 0.5, vad: Callable[[np.ndarray], np.ndarray] | None = None):",
+      "description": "Initializes the watcher with timing parameters, callbacks, and an optional VAD function. It sets up internal state variables and starts a dedicated background thread to run the monitoring loop.",
+      "params": {
+        "silence_s": "Time in seconds of silence required to trigger on_silence",
+        "on_silence": "Callback function to execute when silence is detected",
+        "no_speech_s": "Time in seconds with no speech required to trigger on_no_speech (optional)",
+        "on_no_speech": "Callback function to execute when no speech is detected",
+        "threshold": "The probability threshold above which speech is considered detected",
+        "vad": "An optional callable function to perform VAD on audio chunks"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher.feed",
+      "label": "Method",
+      "name": "SilenceWatcher.feed",
+      "parent": "SilenceWatcher",
+      "signature": "def feed(self, chunk: np.ndarray) -> None:",
+      "description": "Queues an incoming audio chunk into the internal queue. This operation is thread-safe and is intended to be called by the audio recording thread.",
+      "params": {
+        "chunk": "The audio data chunk to be processed"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Adds an element to the internal queue.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher.start",
+      "label": "Method",
+      "name": "SilenceWatcher.start",
+      "parent": "SilenceWatcher",
+      "signature": "def start(self) -> \"SilenceWatcher\":",
+      "description": "Starts the background monitoring thread, which begins consuming audio chunks from the queue and running the VAD processing loop.",
+      "params": {},
+      "returns": "The SilenceWatcher instance",
+      "raises": [],
+      "side_effects": "Starts the internal monitoring thread.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher.stop",
+      "label": "Method",
+      "name": "SilenceWatcher.stop",
+      "parent": "SilenceWatcher",
+      "signature": "def stop(self) -> None:",
+      "description": "Signals the background thread to stop by placing a None sentinel value into the queue.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Puts a sentinel value into the queue, causing the _run loop to terminate.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher._load_vad",
+      "label": "Method",
+      "name": "SilenceWatcher._load_vad",
+      "parent": "SilenceWatcher",
+      "signature": "def _load_vad(self) -> Callable[[np.ndarray], np.ndarray]:",
+      "description": "Loads the VAD model using faster_whisper.vad.get_vad_model(). It returns a lambda function that wraps the model inference call.",
+      "params": {},
+      "returns": "A callable function that takes audio windows and returns speech probabilities",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "faster_whisper.vad.get_vad_model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher._run",
+      "label": "Method",
+      "name": "SilenceWatcher._run",
+      "parent": "SilenceWatcher",
+      "signature": "def _run(self) -> None:",
+      "description": "Executes the main monitoring loop in a background thread. It attempts to load the VAD model; if loading fails, it prints an error and terminates. It continuously retrieves chunks, concatenates them into a pending buffer, and processes them in WINDOW-sized blocks using the VAD function.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Runs in a daemon thread; prints errors to stderr if VAD fails; modifies internal state (position, last_speech, fired).",
+      "calls": [
+        "self._load_vad",
+        "self.process"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#SilenceWatcher.process",
+      "label": "Method",
+      "name": "SilenceWatcher.process",
+      "parent": "SilenceWatcher",
+      "signature": "def process(self, probabilities: np.ndarray) -> None:",
+      "description": "Advances the internal position based on the number of probabilities received. If a probability meets or exceeds the threshold, it updates the last speech position. It then checks if the time since the last speech exceeds the silence threshold, triggering on_silence, or if the total time exceeds the no_speech_s threshold, triggering on_no_speech, provided the watcher has not already fired.",
+      "params": {
+        "probabilities": "An array of VAD probability scores for processed windows"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Updates self.position and self.last_speech; calls self.on_silence or self.on_no_speech if conditions are met and self.fired is False.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#record_until_enter",
+      "label": "Function",
+      "name": "record_until_enter",
+      "parent": "",
+      "signature": "def record_until_enter(max_seconds: float, on_limit: Callable[[], None] | None = None) -> np.ndarray:",
+      "description": "Records audio using the Recorder instance until the user presses Enter on the calling thread. It handles potential EOF errors during input and ensures the audio stream is always closed via a finally block.",
+      "params": {
+        "max_seconds": "Maximum recording duration allowed",
+        "on_limit": "Optional callback to be called when the recording limit is hit"
+      },
+      "returns": "The recorded audio data as a NumPy array",
+      "raises": [],
+      "side_effects": "Interacts with standard input (stdin) to wait for user input; starts and stops the Recorder.",
+      "calls": [
+        "Recorder.start",
+        "Recorder.stop"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#level_stats",
+      "label": "Function",
+      "name": "level_stats",
+      "parent": "",
+      "signature": "def level_stats(audio: np.ndarray) -> tuple[float, float]:",
+      "description": "Calculates the peak amplitude and the Root Mean Square (RMS) level of the provided audio array, returning both values converted to decibels relative to full scale (dBFS).",
+      "params": {
+        "audio": "The input audio data array"
+      },
+      "returns": "A tuple containing the peak level (dBFS) and the RMS level (dBFS)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#speech_seconds",
+      "label": "Function",
+      "name": "speech_seconds",
+      "parent": "",
+      "signature": "def speech_seconds(audio: np.ndarray) -> float:",
+      "description": "Calculates the total duration of speech present in the audio array by utilizing the Silero VAD model via faster_whisper. It sums the duration of all detected speech timestamps and normalizes by the sample rate.",
+      "params": {
+        "audio": "The input audio data array"
+      },
+      "returns": "The total duration of speech in seconds",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "faster_whisper.vad.get_speech_timestamps"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#save_wav",
+      "label": "Function",
+      "name": "save_wav",
+      "parent": "",
+      "signature": "def save_wav(path: str, audio: np.ndarray) -> None:",
+      "description": "Writes the provided audio NumPy array to a file path in the 16-bit, 16 kHz WAV format. It ensures the output directory exists and scales/clips the float32 input data to the required 16-bit integer format before writing.",
+      "params": {
+        "path": "The destination file path for the WAV file",
+        "audio": "The audio data array (float32)"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Creates directories if they do not exist; writes binary data to the specified file path.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#_read_wav_16k_mono",
+      "label": "Method",
+      "name": "_read_wav_16k_mono",
+      "parent": "",
+      "signature": "def _read_wav_16k_mono(source) -> np.ndarray | None:",
+      "description": "Reads a WAV file or file-like object, strictly enforcing 16-bit width, 16 kHz framerate, and mono channel count. It returns the audio data as a NumPy array of float32, or None if the format constraints are violated or if an I/O error occurs.",
+      "params": {
+        "source": "The path to the WAV file or a file-like object"
+      },
+      "returns": "A NumPy array of float32 audio data, or None if reading fails or constraints are not met",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#load_audio",
+      "label": "Function",
+      "name": "load_audio",
+      "parent": "",
+      "signature": "def load_audio(path: str) -> np.ndarray:",
+      "description": "Loads an audio file from a given path. It first attempts to read it directly as a 16-bit, 16 kHz WAV using the standard library. If that fails or the file is not a WAV, it falls back to using faster_whisper.decode_audio to handle other formats like MP3 or FLAC.",
+      "params": {
+        "path": "The path to the audio file"
+      },
+      "returns": "The audio data as a NumPy array (mono 16 kHz float32)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "_read_wav_16k_mono",
+        "faster_whisper.decode_audio"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#AudioDecodeError",
+      "label": "Class",
+      "name": "AudioDecodeError",
+      "parent": "",
+      "signature": "class AudioDecodeError(ValueError):",
+      "description": "Custom exception raised when audio decoding from memory fails, typically when using faster_whisper.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/audio.py#decode_audio_bytes",
+      "label": "Function",
+      "name": "decode_audio_bytes",
+      "parent": "",
+      "signature": "def decode_audio_bytes(data: bytes) -> np.ndarray:",
+      "description": "Decodes audio data provided as raw bytes (e.g., from an HTTP response). It first checks if the bytes resemble a WAV file header; if so, it uses the standard library reader. Otherwise, it attempts decoding via faster_whisper, raising AudioDecodeError upon failure.",
+      "params": {
+        "data": "The raw audio data as bytes"
+      },
+      "returns": "The decoded audio data as a NumPy array (mono 16 kHz float32)",
+      "raises": [
+        "AudioDecodeError when faster_whisper decoding fails"
+      ],
+      "side_effects": "",
+      "calls": [
+        "_read_wav_16k_mono",
+        "faster_whisper.decode_audio"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

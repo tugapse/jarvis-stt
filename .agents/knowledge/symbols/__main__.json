@@ -1,0 +1,35 @@
+{
+  "source_path": "/__main__.py",
+  "symbols": [
+    {
+      "id": "/__main__.py#main",
+      "label": "Function",
+      "name": "main",
+      "parent": "",
+      "signature": "main()",
+      "description": "This function is imported from jarvis_stt.cli and serves as the primary entry point for the application's command-line interface logic. It handles all command-line parsing and execution flow.",
+      "params": {},
+      "returns": "the exit code returned by the CLI logic",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/__main__.py#<module>",
+      "label": "Module",
+      "name": "<module>",
+      "parent": "",
+      "signature": "",
+      "description": "The module executes the main application logic by calling the main function from jarvis_stt.cli and immediately exiting the process with the returned status code.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "terminates the process via sys.exit()",
+      "calls": [
+        "jarvis_stt.cli.main"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

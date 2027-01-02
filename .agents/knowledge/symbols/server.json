@@ -1,0 +1,496 @@
+{
+  "source_path": "/server.py",
+  "symbols": [
+    {
+      "id": "/server.py#DEFAULT_HOST",
+      "label": "Constant",
+      "name": "DEFAULT_HOST",
+      "parent": "",
+      "signature": "DEFAULT_HOST = \"127.0.0.1\"",
+      "description": "The default host address the server binds to.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#DEFAULT_PORT",
+      "label": "Constant",
+      "name": "DEFAULT_PORT",
+      "parent": "",
+      "signature": "DEFAULT_PORT = 8178",
+      "description": "The default TCP port the server listens on.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#DEFAULT_IDLE_UNLOAD",
+      "label": "Constant",
+      "name": "DEFAULT_IDLE_UNLOAD",
+      "parent": "",
+      "signature": "DEFAULT_IDLE_UNLOAD = 600",
+      "description": "The default time in seconds before models are unloaded if inactive; 0 means never.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#MAX_BODY",
+      "label": "Constant",
+      "name": "MAX_BODY",
+      "parent": "",
+      "signature": "MAX_BODY = 50 * 1024 * 1024",
+      "description": "The maximum allowed size for the request body, set to 50 MB.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#MAX_PROMPT",
+      "label": "Constant",
+      "name": "MAX_PROMPT",
+      "parent": "",
+      "signature": "MAX_PROMPT = 500",
+      "description": "The maximum allowed length for the prompt string, set to 500 characters.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#LANGUAGE_CHARS",
+      "label": "Constant",
+      "name": "LANGUAGE_CHARS",
+      "parent": "",
+      "signature": "LANGUAGE_CHARS = set(\"abcdefghijklmnopqrstuvwxyz*\")",
+      "description": "A set containing valid characters allowed in language codes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service",
+      "label": "Class",
+      "name": "Service",
+      "parent": "",
+      "signature": "class Service:",
+      "description": "Service that manages the model lifecycle, serializing loading, transcription, and unloading operations using a lock to queue concurrent requests instead of refusing them.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service.__init__",
+      "label": "Constructor",
+      "name": "Service.__init__",
+      "parent": "Service",
+      "signature": "def __init__(self, transcriber, idle_unload: float = DEFAULT_IDLE_UNLOAD, log=None):",
+      "description": "Initializes the service by storing the transcriber instance, setting the idle unload duration, and setting up internal state locks and counters. If idle_unload is positive, it starts the idle unload thread.",
+      "params": {
+        "transcriber": "The transcriber object managing models.",
+        "idle_unload": "The time in seconds before models are unloaded (default: 600.0).",
+        "log": "A logging function, defaulting to printing to stderr."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts a background thread if idle_unload > 0; initializes internal state variables.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service.transcribe",
+      "label": "Method",
+      "name": "Service.transcribe",
+      "parent": "Service",
+      "signature": "def transcribe(self, audio, language: str = \"auto\", prompt: str | None = None) -> dict:",
+      "description": "Executes the transcription process for the provided audio data. It increments the queued counter, acquires the main lock to ensure serialization, calls the transcriber's transcribe method, and updates the last used time upon completion.",
+      "params": {
+        "audio": "The audio data to be transcribed.",
+        "language": "The language code for transcription (default: \"auto\").",
+        "prompt": "An optional prompt string to guide the transcription (default: None)."
+      },
+      "returns": "A dictionary containing the transcription results, including text, language, and timing metrics.",
+      "raises": [],
+      "side_effects": "Mutates internal state: increments/decrements queued count, sets busy flag, updates last_used time.",
+      "calls": [
+        "self.transcriber.transcribe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service.warmup",
+      "label": "Method",
+      "name": "Service.warmup",
+      "parent": "Service",
+      "signature": "def warmup(self, language: str = \"auto\") -> dict:",
+      "description": "Checks if all necessary models for a given language are loaded. If they are not all loaded, it sets the loading flag and starts a background thread to load the required models. It updates the last used time regardless of the outcome.",
+      "params": {
+        "language": "The language for which models should be loaded (default: \"auto\")."
+      },
+      "returns": "A dictionary indicating the current status of the loading process.",
+      "raises": [],
+      "side_effects": "Mutates internal state: sets loading flag, starts background thread if necessary, updates last_used time.",
+      "calls": [
+        "self.transcriber.models_for",
+        "self.transcriber.loaded"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service._load",
+      "label": "Method",
+      "name": "Service._load",
+      "parent": "Service",
+      "signature": "def _load(self, names: list[str]) -> None:",
+      "description": "Loads a list of specified models sequentially within the main lock. It iterates through the names, calls the transcriber's model method for each missing model, and logs the loading time. It resets the loading flag upon completion or failure.",
+      "params": {
+        "names": "A list of model names to load."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates internal state: calls self.transcriber.model(), updates last_used time, sets loading flag to False.",
+      "calls": [
+        "self.transcriber.model"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service.unload",
+      "label": "Method",
+      "name": "Service.unload",
+      "parent": "Service",
+      "signature": "def unload(self, reason: str = \"request\") -> list[str]:",
+      "description": "Unloads models managed by the transcriber while holding the main lock. It calls the transcriber's unload method and logs which models were successfully freed.",
+      "params": {
+        "reason": "The reason for unloading (default: \"request\")."
+      },
+      "returns": "A list of model names that were unloaded.",
+      "raises": [],
+      "side_effects": "Mutates internal state: calls self.transcriber.unload().",
+      "calls": [
+        "self.transcriber.unload"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service.health",
+      "label": "Method",
+      "name": "Service.health",
+      "parent": "Service",
+      "signature": "def health(self) -> dict:",
+      "description": "Gathers and returns the current operational status of the service. It reads the current state of busy, queued, and loading flags, along with information about loaded languages, models, and device status from the transcriber.",
+      "params": {},
+      "returns": "A dictionary containing the service's health metrics.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "self.transcriber.loaded_languages",
+        "self.transcriber.loaded",
+        "self.transcriber.devices",
+        "self.transcriber.device",
+        "self.transcriber.compute_type"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service._idle_loop",
+      "label": "Method",
+      "name": "Service._idle_loop",
+      "parent": "Service",
+      "signature": "def _idle_loop(self) -> None:",
+      "description": "Runs periodically to check if the service is idle and if the configured idle unload time has passed. If the transcriber has loaded models and the service is neither busy, loading, nor queued, it calls unload.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Calls self.unload() if idle conditions are met; reads self.last_used and self.idle_unload.",
+      "calls": [
+        "self.transcriber.loaded",
+        "self.unload"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Service.close",
+      "label": "Method",
+      "name": "Service.close",
+      "parent": "Service",
+      "signature": "def close(self) -> None:",
+      "description": "Signals the internal idle unload thread to stop by setting its stop event.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sets the internal stop event.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#_json_error",
+      "label": "Function",
+      "name": "_json_error",
+      "parent": "",
+      "signature": "def _json_error(status: int, message: str) -> tuple[int, dict]:",
+      "description": "Constructs a standardized JSON error response tuple containing the HTTP status code and an error message dictionary.",
+      "params": {
+        "status": "The HTTP status code.",
+        "message": "The error message string."
+      },
+      "returns": "A tuple containing the status code (int) and the error body (dict).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#make_handler",
+      "label": "Function",
+      "name": "make_handler",
+      "parent": "",
+      "signature": "def make_handler(service: Service, token: str | None):",
+      "description": "Factory function that creates and returns a custom HTTP Request Handler class configured to use a specific Service instance and authorization token. This handler manages all incoming HTTP requests.",
+      "params": {
+        "service": "The Service instance managing model state.",
+        "token": "The bearer token required for protected endpoints (or None if no token is required)."
+      },
+      "returns": "A class inheriting from BaseHTTPRequestHandler.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler",
+      "label": "Class",
+      "name": "Handler",
+      "parent": "",
+      "signature": "class Handler(BaseHTTPRequestHandler):",
+      "description": "HTTP Request Handler responsible for processing incoming requests (GET/POST). It uses the provided service and token to handle routing, authorization, body reading, and calling the service methods.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Writes responses to the client connection; calls service methods.",
+      "calls": [
+        "Handler._send",
+        "Handler._authorized",
+        "Handler._read_chunked",
+        "Handler._read_body",
+        "Handler._language",
+        "service.health",
+        "service.warmup",
+        "service.unload",
+        "service.transcribe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler._send",
+      "label": "Method",
+      "name": "Handler._send",
+      "parent": "Handler",
+      "signature": "def _send(self, status: int, body: dict) -> None:",
+      "description": "Sends an HTTP response back to the client. It serializes the provided dictionary body to JSON, sets the appropriate status code and headers, and writes the data to the response stream.",
+      "params": {
+        "status": "The HTTP status code to return.",
+        "body": "The dictionary payload to send in the response body."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Writes data to the network socket.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler._authorized",
+      "label": "Method",
+      "name": "Handler._authorized",
+      "parent": "Handler",
+      "signature": "def _authorized(self) -> bool:",
+      "description": "Checks if the incoming request is authorized. If no token is configured, it returns True. Otherwise, it extracts the bearer token from the Authorization header and compares it securely against the configured token using HMAC comparison.",
+      "params": {},
+      "returns": "True if the request is authorized, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler._read_chunked",
+      "label": "Method",
+      "name": "Handler._read_chunked",
+      "parent": "Handler",
+      "signature": "def _read_chunked(self) -> bytes | None:",
+      "description": "Reads the request body when it is encoded using Transfer-Encoding: chunked. It iteratively reads chunk sizes, reads the corresponding data, and handles potential encoding errors or size overflows against MAX_BODY.",
+      "params": {},
+      "returns": "The complete body as bytes, or None if an error occurs.",
+      "raises": [],
+      "side_effects": "Reads from the request stream (rfile); sets self.close_connection if an error occurs.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler._read_body",
+      "label": "Method",
+      "name": "Handler._read_body",
+      "parent": "Handler",
+      "signature": "def _read_body(self) -> bytes | None:",
+      "description": "Reads the request body, determining the reading method based on the 'Transfer-Encoding' header. If chunked, it calls _read_chunked; otherwise, it reads the content based on the 'Content-Length' header, enforcing the MAX_BODY limit.",
+      "params": {},
+      "returns": "The request body as bytes, or None if reading fails due to bad headers or size.",
+      "raises": [],
+      "side_effects": "Reads from the request stream (rfile); sets self.close_connection if size limit is exceeded.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler._language",
+      "label": "Method",
+      "name": "Handler._language",
+      "parent": "Handler",
+      "signature": "def _language(self, query: dict) -> str | None:",
+      "description": "Parses the 'language' query parameter from the request URL. It validates that the language code is either 'auto' or conforms to the defined character set and length constraints; otherwise, it sends a 400 Bad Request.",
+      "params": {
+        "query": "A dictionary containing parsed URL query parameters."
+      },
+      "returns": "The validated language string, or None if validation fails.",
+      "raises": [],
+      "side_effects": "Sends an HTTP response if validation fails.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler.do_GET",
+      "label": "Method",
+      "name": "Handler.do_GET",
+      "parent": "Handler",
+      "signature": "def do_GET(self):",
+      "description": "Handles HTTP GET requests. It routes requests to specific endpoints: /health returns the service status; /transcribe, /warmup, and /unload return a 405 Method Not Allowed error.",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sends an HTTP response based on the requested path.",
+      "calls": [
+        "service.health"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler.do_POST",
+      "label": "Method",
+      "name": "Handler.do_POST",
+      "parent": "Handler",
+      "signature": "def do_POST(self):",
+      "description": "Handles HTTP POST requests. It first checks for authorization. If authorized, it reads the body and language. It routes the request to either /warmup (calling service.warmup), /unload (calling service.unload), or /transcribe (calling _transcribe).",
+      "params": {},
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sends an HTTP response; calls service methods.",
+      "calls": [
+        "Handler._authorized",
+        "Handler._read_body",
+        "Handler._language",
+        "service.warmup",
+        "service.unload",
+        "Handler._transcribe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#Handler._transcribe",
+      "label": "Method",
+      "name": "Handler._transcribe",
+      "parent": "Handler",
+      "signature": "def _transcribe(self, body: bytes, language: str, prompt: str | None = None) -> None:",
+      "description": "Handles the transcription endpoint logic. It first attempts to decode the raw audio body using decode_audio_bytes. If successful, it calls service.transcribe and sends the result; if decoding fails or if the service raises an exception (like OOM), it sends an appropriate 503 or 500 error.",
+      "params": {
+        "body": "The raw audio data received in the request body.",
+        "language": "The language code.",
+        "prompt": "The optional prompt string."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Sends an HTTP response; calls service.transcribe.",
+      "calls": [
+        "decode_audio_bytes",
+        "service.transcribe",
+        "is_out_of_memory"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#is_loopback",
+      "label": "Function",
+      "name": "is_loopback",
+      "parent": "",
+      "signature": "def is_loopback(host: str) -> bool:",
+      "description": "Determines if a given host string is considered a loopback address (e.g., '127.0.0.1', 'localhost').",
+      "params": {
+        "host": "The host address string to check."
+      },
+      "returns": "True if the host is loopback, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#serve",
+      "label": "Function",
+      "name": "serve",
+      "parent": "",
+      "signature": "def serve(transcriber, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, token: str | None = None, idle_unload: float = DEFAULT_IDLE_UNLOAD, warmup: bool = False, ready: threading.Event | None = None) -> None:",
+      "description": "Starts the HTTP daemon server. It initializes the Service, creates the ThreadingHTTPServer, and begins listening on the specified host and port. It handles graceful shutdown upon receiving SIGTERM or Ctrl+C, and optionally triggers an initial warmup.",
+      "params": {
+        "transcriber": "The transcriber instance.",
+        "host": "The host address to bind to (default: \"127.0.0.1\").",
+        "port": "The TCP port to listen on (default: 8178).",
+        "token": "The bearer token for protected endpoints (default: None).",
+        "idle_unload": "Time in seconds before models are unloaded (default: 600.0).",
+        "warmup": "Boolean flag to trigger an initial warmup call.",
+        "ready": "An optional threading.Event used for testing to signal when the server is listening."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Starts the HTTP server thread; sets up signal handlers for graceful shutdown.",
+      "calls": [
+        "Service",
+        "ThreadingHTTPServer",
+        "make_handler",
+        "service.warmup"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/server.py#settings_from_env",
+      "label": "Function",
+      "name": "settings_from_env",
+      "parent": "",
+      "signature": "def settings_from_env() -> dict:",
+      "description": "Reads configuration settings from environment variables. It attempts to retrieve JARVIS_STT_HOST, JARVIS_STT_PORT, JARVIS_STT_TOKEN, JARVIS_STT_IDLE_UNLOAD, and JARVIS_STT_GPU_HEADROOM, falling back to defined defaults if the variables are not set.",
+      "params": {},
+      "returns": "A dictionary containing the loaded configuration settings.",
+      "raises": [],
+      "side_effects": "Reads from the operating system environment.",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "component": {
+    "name": "bench.py",
+    "source_path": "/bench.py",
+    "doc_path": "/bench.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script serves as the primary benchmark runner for Speech-to-Text (STT) models, orchestrating tests across various configurations, devices, and precisions. It manages the entire benchmarking lifecycle, from parsing command-line arguments to executing worker subprocesses for isolated performance measurement. It calculates metrics like Word Error Rate (WER) and collects detailed results into a final Markdown report."
+  },
+  "graph_edges": [
+    {
+      "source": "/bench.py",
+      "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/bench.py",
+      "target": "/engine.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/bench.py",
+      "target": "/gpu.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/bench.py",
+      "target": "/audio.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "argparse",
+      "json",
+      "os",
+      "re",
+      "subprocess",
+      "sys",
+      "threading",
+      "time"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "component": {
+    "name": "engine.py",
+    "source_path": "/engine.py",
+    "doc_path": "/engine.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the core Transcriber Engine, responsible for managing the lifecycle of language-specific Whisper models. It handles model loading, caching, and routing based on language detection or explicit language input. A key architectural feature is its robust Out-Of-Memory (OOM) handling, which attempts to free other models or fall back to CPU execution when GPU resources are constrained. It interfaces with GPU utilities and configuration settings to determine optimal device placement for transcription tasks."
+  },
+  "graph_edges": [
+    {
+      "source": "/engine.py",
+      "target": "/gpu.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/engine.py",
+      "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/engine.py",
+      "target": "/audio.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "numpy",
+      "faster_whisper",
+      "huggingface_hub"
+    ],
+    "has_side_effects": true
+  }
+}

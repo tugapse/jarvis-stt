@@ -1,0 +1,21 @@
+{
+  "source_path": "/__init__.py",
+  "symbols": [
+    {
+      "id": "/__init__.py#__version__",
+      "label": "Variable",
+      "name": "__version__",
+      "parent": "",
+      "signature": "",
+      "description": "Stores the version string of the jarvis-stt package. It attempts to read the installed version using importlib.metadata.version(\"jarvis-stt\"); if PackageNotFoundError is raised (indicating execution from a source tree), it defaults to \"0.0.0\".",
+      "params": {},
+      "returns": "the version string (e.g., \"1.2.3\" or \"0.0.0\")",
+      "raises": [],
+      "side_effects": "reads package metadata from the environment",
+      "calls": [
+        "importlib.metadata.version"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}
