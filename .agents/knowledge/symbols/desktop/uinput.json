@@ -1,0 +1,110 @@
+{
+  "source_path": "/desktop/uinput.py",
+  "symbols": [
+    {
+      "id": "desktop/uinput.py#UINPUT_HELP",
+      "label": "Constant",
+      "name": "UINPUT_HELP",
+      "parent": "",
+      "signature": "UINPUT_HELP = \"run: jarvis-stt setup paste\"",
+      "description": "A string containing instructions on how to set up permissions for /dev/uinput.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/uinput.py#VirtualKeyboard",
+      "label": "Class",
+      "name": "VirtualKeyboard",
+      "parent": "",
+      "signature": "class VirtualKeyboard:",
+      "description": "Service that interacts with /dev/uinput to simulate keyboard shortcuts, specifically for pasting content. It initializes the uinput device and provides methods to send specific key combinations.",
+      "params": {},
+      "returns": "",
+      "raises": [
+        "UnsupportedDesktop when python-evdev is not installed",
+        "UnsupportedDesktop when unable to open /dev/uinput due to OSError or PermissionError"
+      ],
+      "side_effects": "Initializes and opens the /dev/uinput device, pauses execution via time.sleep(settle_s) to allow the compositor to recognize the device.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/uinput.py#VirtualKeyboard.__init__",
+      "label": "Constructor",
+      "name": "VirtualKeyboard.__init__",
+      "parent": "VirtualKeyboard",
+      "signature": "def __init__(self, settle_s: float = 0.4):",
+      "description": "Initializes the virtual keyboard by attempting to import necessary evdev modules and opening the /dev/uinput device. It pauses execution briefly to allow the compositor to recognize the new input device.",
+      "params": {
+        "settle_s": "The duration to pause execution after device initialization (default 0.4)."
+      },
+      "returns": "",
+      "raises": [
+        "UnsupportedDesktop when python-evdev is not installed",
+        "UnsupportedDesktop when unable to open /dev/uinput due to OSError or PermissionError"
+      ],
+      "side_effects": "Imports evdev modules, opens the UInput device targeting /dev/uinput, and calls time.sleep().",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/uinput.py#VirtualKeyboard._combo",
+      "label": "Method",
+      "name": "VirtualKeyboard._combo",
+      "parent": "VirtualKeyboard",
+      "signature": "def _combo(self, *keys: int) -> None:",
+      "description": "Sends a sequence of keys down and then sends them up in reverse order to simulate a key combination event. It calls self.ui.syn() after each key press/release to synchronize the events.",
+      "params": {
+        "keys": "A variable number of integer keycodes to be sent."
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates the state of the UInput device by sending key events (down/up) and calling self.ui.syn().",
+      "calls": [
+        "self.ui.write",
+        "self.ui.syn"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/uinput.py#VirtualKeyboard.send_paste",
+      "label": "Method",
+      "name": "VirtualKeyboard.send_paste",
+      "parent": "VirtualKeyboard",
+      "signature": "def send_paste(self, keys: str = \"ctrl+v\") -> None:",
+      "description": "Looks up the key combination string provided in the hardcoded 'combos' dictionary and executes the corresponding key sequence via _combo. It raises a ValueError if the input string does not match any supported combination.",
+      "params": {
+        "keys": "A string representing the desired paste shortcut (e.g., \"ctrl+v\"). Defaults to \"ctrl+v\"."
+      },
+      "returns": "None",
+      "raises": [
+        "ValueError when the provided keys string is not found in the supported combinations"
+      ],
+      "side_effects": "Calls self._combo with the keycodes retrieved from the combos dictionary, resulting in key events being sent to the system.",
+      "calls": [
+        "self._combo"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/uinput.py#VirtualKeyboard.close",
+      "label": "Method",
+      "name": "VirtualKeyboard.close",
+      "parent": "VirtualKeyboard",
+      "signature": "def close(self) -> None:",
+      "description": "Closes the underlying UInput device handle, releasing the system resource associated with the virtual keyboard.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Closes the UInput device via self.ui.close().",
+      "calls": [
+        "self.ui.close"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

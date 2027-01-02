@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "jarvis_stt",
+    "source_path": "/__init__.py",
+    "doc_path": "/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the package initializer for jarvis_stt, primarily responsible for defining the package version. It attempts to retrieve the installed version of \"jarvis-stt\" using importlib.metadata.version. If the package is not found, typically when running from a source tree, it defaults the __version__ attribute to \"0.0.0\". It acts as a package entry point rather than containing core STT logic."
+  },
+  "graph_edges": [
+    {
+      "source": "/__init__.py",
+      "target": "/desktop/__init__.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "importlib.metadata"
+    ],
+    "has_side_effects": false
+  }
+}

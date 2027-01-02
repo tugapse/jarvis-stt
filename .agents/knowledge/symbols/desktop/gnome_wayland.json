@@ -1,0 +1,124 @@
+{
+  "source_path": "/desktop/gnome_wayland.py",
+  "symbols": [
+    {
+      "id": "/desktop/gnome_wayland.py#_require",
+      "label": "Function",
+      "name": "_require",
+      "parent": "",
+      "signature": "def _require(tool: str) -> str:",
+      "description": "Locates the executable path for a specified system tool using shutil.which. If the tool is not found in the system PATH, it raises an UnsupportedDesktop exception.",
+      "params": {
+        "tool": "The name of the tool executable to locate"
+      },
+      "returns": "The absolute path to the found executable",
+      "raises": [
+        "UnsupportedDesktop when the tool is not found in the system PATH"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/gnome_wayland.py#GnomeWaylandInjector",
+      "label": "Class",
+      "name": "GnomeWaylandInjector",
+      "parent": "",
+      "signature": "class GnomeWaylandInjector(TextInjector):",
+      "description": "Service that handles text injection specifically for GNOME environments running on Wayland. It uses wl-clipboard for clipboard operations and VirtualKeyboard for simulating paste events.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/gnome_wayland.py#GnomeWaylandInjector.__init__",
+      "label": "Constructor",
+      "name": "GnomeWaylandInjector.__init__",
+      "parent": "GnomeWaylandInjector",
+      "signature": "def __init__(self, settle_s: float = 0.4, keyboard: VirtualKeyboard | None = None):",
+      "description": "Initializes the injector by locating the required 'wl-copy' and 'wl-paste' executables. It then initializes the keyboard instance, either using a provided one or creating a new VirtualKeyboard instance.",
+      "params": {
+        "settle_s": "The settling time for the virtual keyboard (default 0.4)",
+        "keyboard": "An optional pre-initialized VirtualKeyboard instance"
+      },
+      "returns": "",
+      "raises": [
+        "UnsupportedDesktop if 'wl-copy' or 'wl-paste' cannot be found"
+      ],
+      "side_effects": "Locates executables on the system PATH; initializes the keyboard state.",
+      "calls": [
+        "_require"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/gnome_wayland.py#GnomeWaylandInjector.get_clipboard",
+      "label": "Method",
+      "name": "GnomeWaylandInjector.get_clipboard",
+      "parent": "GnomeWaylandInjector",
+      "signature": "def get_clipboard(self) -> str | None:",
+      "description": "Retrieves the current content of the system clipboard by executing 'wl-paste'. It handles timeouts and non-zero return codes by returning None.",
+      "params": {},
+      "returns": "The clipboard content as a UTF-8 decoded string, or None if retrieval fails or times out",
+      "raises": [],
+      "side_effects": "Executes an external process ('wl-paste') to read the clipboard",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/gnome_wayland.py#GnomeWaylandInjector.set_clipboard",
+      "label": "Method",
+      "name": "GnomeWaylandInjector.set_clipboard",
+      "parent": "GnomeWaylandInjector",
+      "signature": "def set_clipboard(self, text: str) -> None:",
+      "description": "Sets the system clipboard content by executing 'wl-copy', piping the provided text into the process's standard input. The call requires success and suppresses all output.",
+      "params": {
+        "text": "The string content to be placed onto the clipboard"
+      },
+      "returns": "None",
+      "raises": [
+        "CalledProcessError if wl-copy fails to execute successfully"
+      ],
+      "side_effects": "Executes an external process ('wl-copy') to write to the clipboard",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/gnome_wayland.py#GnomeWaylandInjector.send_paste",
+      "label": "Method",
+      "name": "GnomeWaylandInjector.send_paste",
+      "parent": "GnomeWaylandInjector",
+      "signature": "def send_paste(self, keys: str = \"ctrl+v\") -> None:",
+      "description": "Simulates a paste event using the configured virtual keyboard. It defaults to sending the 'ctrl+v' key combination if no specific keys are provided.",
+      "params": {
+        "keys": "The key combination string to simulate (default 'ctrl+v')"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Mutates the system state by simulating keyboard input via the VirtualKeyboard instance",
+      "calls": [
+        "VirtualKeyboard.send_paste"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/desktop/gnome_wayland.py#GnomeWaylandInjector.close",
+      "label": "Method",
+      "name": "GnomeWaylandInjector.close",
+      "parent": "GnomeWaylandInjector",
+      "signature": "def close(self) -> None:",
+      "description": "Closes the underlying virtual keyboard resource, releasing system resources associated with input simulation.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Releases resources held by the VirtualKeyboard instance",
+      "calls": [
+        "VirtualKeyboard.close"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

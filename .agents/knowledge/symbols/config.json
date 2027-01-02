@@ -1,0 +1,89 @@
+{
+  "source_path": "/config.py",
+  "symbols": [
+    {
+      "id": "/config.py#SAMPLE_RATE",
+      "label": "Constant",
+      "name": "SAMPLE_RATE",
+      "parent": "",
+      "signature": "SAMPLE_RATE = 16000",
+      "description": "Defines the expected audio sample rate for the Speech-to-Text component, which Whisper requires to be 16 kHz mono.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/config.py#EP_MODEL",
+      "label": "Constant",
+      "name": "EP_MODEL",
+      "parent": "",
+      "signature": "EP_MODEL = \"inesc-id/WhisperLv3-EP-X-CPP\"",
+      "description": "Stores the identifier string for the INESC-ID fine-tuned Whisper model specific to Portuguese (PT-PT).",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/config.py#TURBO_MODEL",
+      "label": "Constant",
+      "name": "TURBO_MODEL",
+      "parent": "",
+      "signature": "TURBO_MODEL = \"large-v3-turbo\"",
+      "description": "Stores the identifier string for the generic multilingual model, which is aliased as faster-whisper.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/config.py#DEFAULT_COMPUTE_CUDA",
+      "label": "Constant",
+      "name": "DEFAULT_COMPUTE_CUDA",
+      "parent": "",
+      "signature": "DEFAULT_COMPUTE_CUDA = \"int8_float16\"",
+      "description": "Specifies the default compute precision setting to use when running the STT process on a CUDA device, which is provisionally set to int8_float16.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/config.py#DEFAULT_COMPUTE_CPU",
+      "label": "Constant",
+      "name": "DEFAULT_COMPUTE_CPU",
+      "parent": "",
+      "signature": "DEFAULT_COMPUTE_CPU = \"int8\"",
+      "description": "Specifies the default compute precision setting to use when running the STT process on a CPU.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/config.py#LANGUAGE_MODELS",
+      "label": "Constant",
+      "name": "LANGUAGE_MODELS",
+      "parent": "",
+      "signature": "LANGUAGE_MODELS = { \"pt\": EP_MODEL, \"*\": TURBO_MODEL }",
+      "description": "A dictionary mapping language codes to specific model identifiers. The key \"*\" acts as a catch-all for any language not explicitly defined.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

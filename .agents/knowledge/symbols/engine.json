@@ -1,0 +1,424 @@
+{
+  "source_path": "/engine.py",
+  "symbols": [
+    {
+      "id": "/jarvis_stt/engine.py#estimate_gpu_mb",
+      "label": "Function",
+      "name": "estimate_gpu_mb",
+      "parent": "",
+      "signature": "def estimate_gpu_mb(name: str, compute_type: str) -> int:",
+      "description": "Estimates the GPU memory a model will require based on the size of its cached model.bin file or uses a predefined estimate if the file is not found.",
+      "params": {
+        "name": "The name of the model.",
+        "compute_type": "The compute type (e.g., 'int8' or 'float16')."
+      },
+      "returns": "The estimated memory usage in MB.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Result",
+      "label": "Class",
+      "name": "Result",
+      "parent": "",
+      "signature": "@dataclass class Result:",
+      "description": "Stores the complete results of a transcription operation, including text, language details, and timing metrics.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#is_out_of_memory",
+      "label": "Function",
+      "name": "is_out_of_memory",
+      "parent": "",
+      "signature": "def is_out_of_memory(exc: BaseException) -> bool:",
+      "description": "Checks if a given exception object indicates an out-of-memory condition by searching its string representation.",
+      "params": {
+        "exc": "The exception object to check."
+      },
+      "returns": "True if the exception string contains 'out of memory', False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#is_cuda_error",
+      "label": "Function",
+      "name": "is_cuda_error",
+      "parent": "",
+      "signature": "def is_cuda_error(exc: BaseException) -> bool:",
+      "description": "Determines if an exception is related to CUDA operations by checking if its string representation contains 'cuda' or 'cublas' or 'cudnn'.",
+      "params": {
+        "exc": "The exception object to check."
+      },
+      "returns": "True if the exception indicates a CUDA error, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#resolve_device",
+      "label": "Function",
+      "name": "resolve_device",
+      "parent": "",
+      "signature": "def resolve_device(device: str) -> str:",
+      "description": "Resolves the target device string. If 'auto' is provided, it checks the CUDA device count from gpu.py to return 'cuda' if available, otherwise returns 'cpu'.",
+      "params": {
+        "device": "The desired device ('auto', 'cuda', or 'cpu')."
+      },
+      "returns": "The resolved device string ('cuda' or 'cpu').",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber",
+      "label": "Class",
+      "name": "Transcriber",
+      "parent": "",
+      "signature": "class Transcriber:",
+      "description": "Service that manages the loading, caching, and routing of language-specific Whisper models. It handles GPU memory constraints, retries on Out-Of-Memory errors, and falls back to CPU when necessary.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.__init__",
+      "label": "Constructor",
+      "name": "Transcriber.__init__",
+      "parent": "Transcriber",
+      "signature": "def __init__(self, models: dict[str, str], device: str = \"auto\", compute_type: str | None = None, vad: bool = True, beam_size: int = 5, verbose: bool = True, cpu_fallback: bool = True, gpu_headroom_mb: int = GPU_HEADROOM_MB):",
+      "description": "Initializes the transcriber by setting up model mappings, determining the target device, and setting compute types. It preloads CUDA libraries if the device is not CPU.",
+      "params": {
+        "models": "A dictionary mapping language codes to model names, requiring a '*' entry.",
+        "device": "The target device ('auto', 'cuda', or 'cpu'), defaulting to 'auto'.",
+        "compute_type": "The compute type to use, or None to derive from the device.",
+        "vad": "Boolean indicating if Voice Activity Detection should be used.",
+        "beam_size": "The beam search size for transcription, defaulting to 5.",
+        "verbose": "Boolean to enable verbose logging.",
+        "cpu_fallback": "Boolean to enable fallback to CPU upon GPU failure, defaulting to True.",
+        "gpu_headroom_mb": "The minimum free GPU memory required after loading a model, defaulting to GPU_HEADROOM_MB."
+      },
+      "returns": "",
+      "raises": [
+        "ValueError when the models dictionary does not contain a '*' entry."
+      ],
+      "side_effects": "Calls preload_cuda_libs() if the device is not 'cpu'. Initializes internal state tracking for loaded models and memory.",
+      "calls": [
+        "resolve_device"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._say",
+      "label": "Method",
+      "name": "Transcriber._say",
+      "parent": "Transcriber",
+      "signature": "def _say(self, msg: str) -> None:",
+      "description": "Prints a message to standard error if the verbose flag is set, used for logging internal state changes.",
+      "params": {
+        "msg": "The message string to be printed."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Writes to sys.stderr if verbose is True.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._load",
+      "label": "Method",
+      "name": "Transcriber._load",
+      "parent": "Transcriber",
+      "signature": "def _load(self, name: str, device: str, compute_type: str):",
+      "description": "Loads a specific model by instantiating a WhisperModel from faster_whisper. This is the primary mechanism for building the model object.",
+      "params": {
+        "name": "The name of the model to load.",
+        "device": "The target device for loading ('cuda' or 'cpu').",
+        "compute_type": "The compute type to use for the model."
+      },
+      "returns": "A WhisperModel instance.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.free_others",
+      "label": "Method",
+      "name": "Transcriber.free_others",
+      "parent": "Transcriber",
+      "signature": "def free_others(self, keep: str) -> list[str]:",
+      "description": "Frees all currently loaded models except for the one specified by the 'keep' argument. It collects references and forces garbage collection.",
+      "params": {
+        "keep": "The name of the model that should remain loaded."
+      },
+      "returns": "A list of names of the models that were freed.",
+      "raises": [],
+      "side_effects": "Mutates self.loaded and self.devices by removing entries. Calls gc.collect().",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._gpu_short",
+      "label": "Method",
+      "name": "Transcriber._gpu_short",
+      "parent": "Transcriber",
+      "signature": "def _gpu_short(self, name: str) -> tuple[int, int] | None:",
+      "description": "Calculates the current free GPU memory and determines if loading the specified model would leave less than the required headroom free. It uses estimate_gpu_mb for unmeasured models.",
+      "params": {
+        "name": "The name of the model to check."
+      },
+      "returns": "A tuple (free, needed) if the headroom constraint is violated, otherwise None.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "estimate_gpu_mb"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._pick_device",
+      "label": "Method",
+      "name": "Transcriber._pick_device",
+      "parent": "Transcriber",
+      "signature": "def _pick_device(self, name: str) -> str:",
+      "description": "Determines the optimal device for loading a model. It first checks if the GPU has enough headroom; if not, it attempts to free other models. If still insufficient, and CPU fallback is enabled, it forces the model to the CPU.",
+      "params": {
+        "name": "The name of the model being loaded."
+      },
+      "returns": "The determined device string ('cuda' or 'cpu').",
+      "raises": [],
+      "side_effects": "Mutates internal state by calling free_others if necessary.",
+      "calls": [
+        "Transcriber.free_others",
+        "Transcriber._gpu_short"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._drop",
+      "label": "Method",
+      "name": "Transcriber._drop",
+      "parent": "Transcriber",
+      "signature": "def _drop(self, name: str) -> None:",
+      "description": "Removes a specific model instance from the loaded set, typically after a GPU error, and forces garbage collection.",
+      "params": {
+        "name": "The name of the model to drop."
+      },
+      "returns": "None.",
+      "raises": [],
+      "side_effects": "Mutates self.loaded and self.devices. Calls gc.collect().",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._gpu_back",
+      "label": "Method",
+      "name": "Transcriber._gpu_back",
+      "parent": "Transcriber",
+      "signature": "def _gpu_back(self, name: str) -> bool:",
+      "description": "Checks if a model currently running on the CPU can be moved back to the GPU. This is true if the current free GPU memory meets the required headroom for the model.",
+      "params": {
+        "name": "The name of the model to check."
+      },
+      "returns": "True if the GPU has sufficient room for the model to be moved back, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.model",
+      "label": "Method",
+      "name": "Transcriber.model",
+      "parent": "Transcriber",
+      "signature": "def model(self, name: str, device: str | None = None):",
+      "description": "Retrieves a model instance, loading it if necessary. It first checks if the model is already loaded and if it can be moved from CPU to GPU. If loading fails due to OOM, it attempts to free other models, retries, or falls back to CPU if configured.",
+      "params": {
+        "name": "The name of the model to retrieve.",
+        "device": "Optional device override for loading."
+      },
+      "returns": "The loaded WhisperModel instance.",
+      "raises": [
+        "RuntimeError when the model fails to load on GPU and CPU fallback is disabled."
+      ],
+      "side_effects": "Mutates self.loaded, self.devices, self.gpu_mb, self.gpu_failed_free, and self._load_s. Calls _load, free_others, and _drop.",
+      "calls": [
+        "Transcriber._load",
+        "Transcriber.free_others",
+        "Transcriber._drop",
+        "Transcriber._pick_device"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.model_for",
+      "label": "Method",
+      "name": "Transcriber.model_for",
+      "parent": "Transcriber",
+      "signature": "def model_for(self, language: str) -> str:",
+      "description": "Looks up the specific model name associated with a given language code. If the language is not explicitly mapped, it defaults to the model associated with the '*' key.",
+      "params": {
+        "language": "The language code."
+      },
+      "returns": "The model name string."
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.models_for",
+      "label": "Method",
+      "name": "Transcriber.models_for",
+      "parent": "Transcriber",
+      "signature": "def models_for(self, language: str = \"auto\") -> list[str]:",
+      "description": "Returns a list of model names required for a transcription task. If language is 'auto', it returns the detector model and all configured models.",
+      "params": {
+        "language": "The language code or 'auto', defaulting to 'auto'."
+      },
+      "returns": "A list of model names."
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.loaded_languages",
+      "label": "Method",
+      "name": "Transcriber.loaded_languages",
+      "parent": "Transcriber",
+      "signature": "def loaded_languages(self) -> list[str]:",
+      "description": "Returns a list of language codes (including '*') for which the corresponding model is currently loaded in memory.",
+      "params": {},
+      "returns": "A list of language codes.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.unload",
+      "label": "Method",
+      "name": "Transcriber.unload",
+      "parent": "Transcriber",
+      "signature": "def unload(self) -> list[str]:",
+      "description": "Frees every model currently held by the transcriber, releasing associated GPU memory. It clears all internal tracking dictionaries and forces garbage collection.",
+      "params": {},
+      "returns": "A list of names of the models that were unloaded.",
+      "raises": [],
+      "side_effects": "Mutates self.loaded, self.devices, and self.gpu_failed_free. Calls gc.collect().",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._gpu_failure",
+      "label": "Method",
+      "name": "Transcriber._gpu_failure",
+      "parent": "Transcriber",
+      "signature": "def _gpu_failure(self, name: str, exc: BaseException) -> bool:",
+      "description": "Checks if a given exception indicates a GPU-related failure (OOM or CUDA error) for a specific model.",
+      "params": {
+        "name": "The name of the model.",
+        "exc": "The exception object."
+      },
+      "returns": "True if the failure is identified as a GPU error, False otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "is_out_of_memory",
+        "is_cuda_error"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._retry_oom",
+      "label": "Method",
+      "name": "Transcriber._retry_oom",
+      "parent": "Transcriber",
+      "signature": "def _retry_oom(self, name: str, step: str, fn):",
+      "description": "Executes a function (fn) using a specified model, handling GPU memory errors. If an OOM error occurs, it drops the model, frees other loaded models, and retries the operation. If retries fail and CPU fallback is enabled, it forces the operation onto the CPU.",
+      "params": {
+        "name": "The name of the model to use.",
+        "step": "A descriptive string for the current operation (e.g., 'detecting the language').",
+        "fn": "The function to execute, which accepts the model instance."
+      },
+      "returns": "The result returned by the executed function fn.",
+      "raises": [
+        "The original exception if it is not a GPU error or if CPU fallback is disabled."
+      ],
+      "side_effects": "Mutates internal state by calling _drop and free_others. May change the device used for the operation.",
+      "calls": [
+        "Transcriber.model",
+        "Transcriber._drop",
+        "Transcriber.free_others"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.detect",
+      "label": "Method",
+      "name": "Transcriber.detect",
+      "parent": "Transcriber",
+      "signature": "def detect(self, audio: np.ndarray) -> tuple[str, float]:",
+      "description": "Detects the language of the provided audio array by utilizing the model mapped to the '*' key. It wraps the detection call in _retry_oom to handle potential GPU memory issues.",
+      "params": {
+        "audio": "The input audio data as a numpy array."
+      },
+      "returns": "A tuple containing the detected language code and its probability.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "Transcriber._retry_oom"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber.transcribe",
+      "label": "Method",
+      "name": "Transcriber.transcribe",
+      "parent": "Transcriber",
+      "signature": "def transcribe(self, audio: np.ndarray, language: str = \"auto\", prompt: str | None = None) -> Result:",
+      "description": "Transcribes the input audio array. If language is 'auto', it first calls detect() to determine the language. It then loads the appropriate model and runs the transcription, handling OOM errors via _retry_oom.",
+      "params": {
+        "audio": "The input audio data as a numpy array.",
+        "language": "The language code to transcribe, or 'auto' to detect.",
+        "prompt": "An optional initial prompt for the Whisper model."
+      },
+      "returns": "A Result object containing the transcription text, duration, and timing metrics.",
+      "raises": [],
+      "side_effects": "Resets the internal load time accumulator (_load_s). Calls detect() if language is 'auto'.",
+      "calls": [
+        "Transcriber.detect",
+        "Transcriber.model_for",
+        "Transcriber._retry_oom",
+        "Transcriber._run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/engine.py#Transcriber._run",
+      "label": "Method",
+      "name": "Transcriber._run",
+      "parent": "Transcriber",
+      "signature": "def _run(self, model, audio: np.ndarray, language: str, prompt: str | None = None) -> tuple[str, float]:",
+      "description": "Executes the transcription process using the provided loaded model. It calls model.transcribe and returns the joined text segments and the duration information.",
+      "params": {
+        "model": "The loaded WhisperModel instance.",
+        "audio": "The input audio data as a numpy array.",
+        "language": "The language code for transcription.",
+        "prompt": "An optional initial prompt."
+      },
+      "returns": "A tuple containing the transcribed text (string) and the duration of the transcription (float).",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

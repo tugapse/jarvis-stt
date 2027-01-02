@@ -1,0 +1,185 @@
+{
+  "source_path": "/cli.py",
+  "symbols": [
+    {
+      "id": "/cli.py#PASTE_TEST_TEXT",
+      "label": "Constant",
+      "name": "PASTE_TEST_TEXT",
+      "parent": "",
+      "signature": "",
+      "description": "A hardcoded string used as the default text when testing the paste functionality.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#_record_interactive",
+      "label": "Function",
+      "name": "_record_interactive",
+      "parent": "",
+      "signature": "def _record_interactive(max_seconds: float) -> bytes",
+      "description": "Records audio from the microphone until the user presses Enter or a specified time limit is reached. It returns the captured audio data.",
+      "params": {
+        "max_seconds": "The maximum duration (in seconds) to record audio for, defaults to 60.0 if not specified by caller."
+      },
+      "returns": "The recorded audio data (bytes).",
+      "raises": [],
+      "side_effects": "Reads from the microphone.",
+      "calls": [
+        "jarvis_stt.audio.record_until_enter"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#cmd_transcribe",
+      "label": "Function",
+      "name": "cmd_transcribe",
+      "parent": "",
+      "signature": "def cmd_transcribe(args: argparse.Namespace) -> int",
+      "description": "Handles the transcription command. It either loads audio from a file or records interactively. It then initializes a Transcriber and runs the transcription loop, printing results to stderr and final text to stdout.",
+      "params": {
+        "args": "Namespace object containing command-line arguments."
+      },
+      "returns": "0 on success, 1 if nothing was recorded.",
+      "raises": [],
+      "side_effects": "Reads audio from file or microphone; prints to stdout/stderr.",
+      "calls": [
+        "jarvis_stt.audio.load_audio",
+        "jarvis_stt.audio.save_wav",
+        "jarvis_stt.engine.Transcriber.transcribe"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#cmd_record",
+      "label": "Function",
+      "name": "cmd_record",
+      "parent": "",
+      "signature": "def cmd_record(args: argparse.Namespace) -> int",
+      "description": "Handles the recording command. It captures audio interactively and saves the resulting audio data to a specified output file.",
+      "params": {
+        "args": "Namespace object containing command-line arguments."
+      },
+      "returns": "0 on success, 1 if nothing was recorded.",
+      "raises": [],
+      "side_effects": "Reads from microphone; writes audio data to disk.",
+      "calls": [
+        "_record_interactive",
+        "jarvis_stt.audio.save_wav"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#cmd_paste",
+      "label": "Function",
+      "name": "cmd_paste",
+      "parent": "",
+      "signature": "def cmd_paste(args: argparse.Namespace) -> int",
+      "description": "Executes the text pasting functionality. It retrieves a desktop injector, pauses for a specified delay, resolves the necessary paste keys, and injects the text into the focused window.",
+      "params": {
+        "args": "Namespace object containing command-line arguments."
+      },
+      "returns": "0 on success, 1 if desktop injection is unsupported, 2 if no text is provided.",
+      "raises": [
+        "UnsupportedDesktop when the desktop injection backend is unavailable"
+      ],
+      "side_effects": "Interacts with the operating system's focused window via the injector.",
+      "calls": [
+        "jarvis_stt.desktop.get_injector",
+        "jarvis_stt.desktop.resolve_paste_keys",
+        "injector.paste_text"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#cmd_info",
+      "label": "Function",
+      "name": "cmd_info",
+      "parent": "",
+      "signature": "def cmd_info(args: argparse.Namespace) -> int",
+      "description": "Gathers and prints comprehensive system information. This includes OS details, CUDA device counts and memory usage, ctranslate2 versions, microphone details, text injection status, configured paste keys, and the status of the remote daemon.",
+      "params": {
+        "args": "Namespace object containing command-line arguments."
+      },
+      "returns": "0 on success.",
+      "raises": [],
+      "side_effects": "Prints extensive system diagnostics to stdout.",
+      "calls": [
+        "jarvis_stt.desktop.detect",
+        "jarvis_stt.gpu.cuda_device_count",
+        "jarvis_stt.gpu.gpu_memory_mb",
+        "ctranslate2.get_supported_compute_types",
+        "sounddevice.query_devices",
+        "jarvis_stt.desktop.get_injector",
+        "settings.get",
+        "settings.config_path",
+        "jarvis_stt.dictate.DaemonClient._request"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#cmd_serve",
+      "label": "Function",
+      "name": "cmd_serve",
+      "parent": "",
+      "signature": "def cmd_serve(args: argparse.Namespace) -> int",
+      "description": "Starts the HTTP daemon for remote transcription requests. It initializes a Transcriber based on CLI arguments and environment settings, and then calls the serve function to begin listening on the configured host and port.",
+      "params": {
+        "args": "Namespace object containing command-line arguments."
+      },
+      "returns": "0 on success, 1 if the port is already in use or the address is invalid.",
+      "raises": [
+        "OSError when the specified port is in use or the address is invalid"
+      ],
+      "side_effects": "Starts a network server process.",
+      "calls": [
+        "jarvis_stt.engine.Transcriber",
+        "jarvis_stt.server.serve"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#build_parser",
+      "label": "Function",
+      "name": "build_parser",
+      "parent": "",
+      "signature": "def build_parser() -> argparse.ArgumentParser",
+      "description": "Constructs and configures the main command-line argument parser for the jarvis-stt application. It defines subparsers for commands like transcribe, record, paste, serve, info, etc., and sets default functions for each.",
+      "params": {},
+      "returns": "An initialized argparse.ArgumentParser object.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "jarvis_stt.bench.add_arguments",
+        "dictate.add_arguments",
+        "settings.add_paste_keys_arguments",
+        "settings_from_env.settings_from_env"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/cli.py#main",
+      "label": "Function",
+      "name": "main",
+      "parent": "",
+      "signature": "def main(argv: list[str] | None = None) -> int",
+      "description": "The primary entry point for the CLI application. It builds the argument parser, parses arguments, ensures the settings file exists, and executes the selected command function, handling KeyboardInterrupt gracefully.",
+      "params": {
+        "argv": "Optional list of string arguments passed to the script."
+      },
+      "returns": "The exit code of the executed command (0 on success, 130 on interrupt).",
+      "raises": [
+        "KeyboardInterrupt"
+      ],
+      "side_effects": "Reads/writes the settings file; executes the chosen command.",
+      "calls": [
+        "build_parser",
+        "settings.ensure_file"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

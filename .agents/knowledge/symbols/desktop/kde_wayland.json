@@ -1,0 +1,193 @@
+{
+  "source_path": "/desktop/kde_wayland.py",
+  "symbols": [
+    {
+      "id": "desktop/kde_wayland.py#_WINDOW_IFACE",
+      "label": "Variable",
+      "name": "_WINDOW_IFACE",
+      "parent": "",
+      "signature": "",
+      "description": "A constant string defining the D-Bus interface name used for window interaction.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#_WINDOW_SCRIPT",
+      "label": "Variable",
+      "name": "_WINDOW_SCRIPT",
+      "parent": "",
+      "signature": "",
+      "description": "A template string containing JavaScript code executed via KWin's D-Bus API to query the currently active window.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#kwin_active_window",
+      "label": "Function",
+      "name": "kwin_active_window",
+      "parent": "",
+      "signature": "def kwin_active_window(timeout: float = 1.0) -> ActiveWindow | None:",
+      "description": "Asks KWin for the focused window by dynamically loading and running a JavaScript script via the SESSION D-Bus bus. It returns an ActiveWindow object if window details are present, or None otherwise.",
+      "params": {
+        "timeout": "The maximum time in seconds to wait for the D-Bus operation to complete (default 1.0)"
+      },
+      "returns": "The ActiveWindow object if a focused window is found, or None if no window is focused or on failure.",
+      "raises": [
+        "RuntimeError when KWin refuses the script"
+      ],
+      "side_effects": "Connects to the SESSION D-Bus bus, creates and cleans up a temporary JavaScript file, and communicates with KWin.",
+      "calls": [
+        "DBusAddress.open_dbus_connection",
+        "new_method_call",
+        "new_method_return",
+        "conn.filter"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#_qdbus",
+      "label": "Function",
+      "name": "_qdbus",
+      "parent": "",
+      "signature": "def _qdbus() -> str:",
+      "description": "Searches the system path for available qdbus executables (qdbus6, qdbus, qdbus-qt6) and returns the path to the first one found. It raises an error if none are located.",
+      "params": {},
+      "returns": "The name of the found qdbus executable.",
+      "raises": [
+        "UnsupportedDesktop when no qdbus executable is found"
+      ],
+      "side_effects": "",
+      "calls": [
+        "shutil.which"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector",
+      "label": "Class",
+      "name": "KdeWaylandInjector",
+      "parent": "",
+      "signature": "class KdeWaylandInjector(TextInjector):",
+      "description": "Service that handles clipboard interaction and active window detection specifically for KDE Plasma running on Wayland. It utilizes Klipper's D-Bus API for clipboard access and delegates paste actions to a VirtualKeyboard instance.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector.__init__",
+      "label": "Constructor",
+      "name": "KdeWaylandInjector.__init__",
+      "parent": "KdeWaylandInjector",
+      "signature": "def __init__(self, settle_s: float = 0.4):",
+      "description": "Initializes the injector by finding the appropriate qdbus executable and creating a VirtualKeyboard instance for input simulation.",
+      "params": {
+        "settle_s": "The settling time used when initializing the VirtualKeyboard (default 0.4)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Calls _qdbus() to determine the qdbus path and initializes the VirtualKeyboard.",
+      "calls": [
+        "_qdbus",
+        "VirtualKeyboard.__init__"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector.get_clipboard",
+      "label": "Method",
+      "name": "KdeWaylandInjector.get_clipboard",
+      "parent": "KdeWaylandInjector",
+      "signature": "def get_clipboard(self) -> str | None:",
+      "description": "Retrieves the current contents of the system clipboard by executing qdbus to call org.kde.klipper's getClipboardContents method. Returns the content as a string if successful, or None if the command fails.",
+      "params": {},
+      "returns": "The clipboard content as a string, or None if the subprocess execution fails.",
+      "raises": [],
+      "side_effects": "Executes an external process using the determined qdbus executable.",
+      "calls": [
+        "subprocess.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector.set_clipboard",
+      "label": "Method",
+      "name": "KdeWaylandInjector.set_clipboard",
+      "parent": "KdeWaylandInjector",
+      "signature": "def set_clipboard(self, text: str) -> None:",
+      "description": "Sets the system clipboard contents by executing qdbus to call org.kde.klipper's setClipboardContents method. This operation requires the subprocess to execute successfully.",
+      "params": {
+        "text": "The string content to be placed onto the clipboard."
+      },
+      "returns": "",
+      "raises": [
+        "subprocess.CalledProcessError when the qdbus command returns a non-zero exit code"
+      ],
+      "side_effects": "Executes an external process using the determined qdbus executable, modifying the system clipboard state.",
+      "calls": [
+        "subprocess.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector.send_paste",
+      "label": "Method",
+      "name": "KdeWaylandInjector.send_paste",
+      "parent": "KdeWaylandInjector",
+      "signature": "def send_paste(self, keys: str = \"ctrl+v\") -> None:",
+      "description": "Simulates a paste action on the active window by delegating the command to the internal VirtualKeyboard instance. It defaults to sending 'ctrl+v'.",
+      "params": {
+        "keys": "The key combination string to simulate (default 'ctrl+v')."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates the state of the system by simulating keyboard input via the VirtualKeyboard.",
+      "calls": [
+        "self.keyboard.send_paste"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector.active_window",
+      "label": "Method",
+      "name": "KdeWaylandInjector.active_window",
+      "parent": "KdeWaylandInjector",
+      "signature": "def active_window(self) -> ActiveWindow | None:",
+      "description": "Retrieves the currently focused window by calling the kwin_active_window function, which queries KWin via D-Bus.",
+      "params": {},
+      "returns": "The ActiveWindow object representing the focused window, or None if no window is focused.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "kwin_active_window"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/kde_wayland.py#KdeWaylandInjector.close",
+      "label": "Method",
+      "name": "KdeWaylandInjector.close",
+      "parent": "KdeWaylandInjector",
+      "signature": "def close(self) -> None:",
+      "description": "Closes the associated VirtualKeyboard instance to release system resources.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Mutates the state of the VirtualKeyboard instance by calling its close method.",
+      "calls": [
+        "self.keyboard.close"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

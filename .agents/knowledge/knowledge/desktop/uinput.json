@@ -1,0 +1,25 @@
+{
+  "component": {
+    "name": "uinput",
+    "source_path": "/desktop/uinput.py",
+    "doc_path": "/desktop/uinput.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the VirtualKeyboard class, which acts as an input simulation layer by writing directly to /dev/uinput. Its primary role is to simulate keyboard shortcuts, specifically pasting, across various desktop environments (Wayland/X11). It manages device initialization, handles permission checks, and executes key down/key up sequences for defined shortcuts."
+  },
+  "graph_edges": [
+    {
+      "source": "/desktop/uinput.py",
+      "target": "/desktop/base.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "evdev"
+    ],
+    "has_side_effects": true
+  }
+}

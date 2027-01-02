@@ -1,0 +1,270 @@
+{
+  "source_path": "/setup.py",
+  "symbols": [
+    {
+      "id": "/setup.py#UINPUT",
+      "label": "Variable",
+      "name": "UINPUT",
+      "parent": "",
+      "signature": "UINPUT = \"/dev/uinput\"",
+      "description": "A constant string representing the path to the virtual input device file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#UDEV_RULE_PATH",
+      "label": "Variable",
+      "name": "UDEV_RULE_PATH",
+      "parent": "",
+      "signature": "UDEV_RULE_PATH = \"/etc/udev/rules.d/60-uinput.rules\"",
+      "description": "A constant string representing the path where the udev rule file should be written.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#UDEV_RULE",
+      "label": "Variable",
+      "name": "UDEV_RULE",
+      "parent": "",
+      "signature": "UDEV_RULE = 'KERNEL==\"uinput\", GROUP=\"input\", MODE=\"0660\"'",
+      "description": "A constant string defining the udev rule content for the uinput device.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#PACKAGE_MANAGERS",
+      "label": "Variable",
+      "name": "PACKAGE_MANAGERS",
+      "parent": "",
+      "signature": "PACKAGE_MANAGERS = { ... }",
+      "description": "A dictionary mapping package manager names to tuples containing the installation command and a dictionary mapping required tools to their respective package names.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#QDBUS_NAMES",
+      "label": "Variable",
+      "name": "QDBUS_NAMES",
+      "parent": "",
+      "signature": "QDBUS_NAMES = (\"qdbus6\", \"qdbus\", \"qdbus-qt6\")",
+      "description": "A tuple containing various names for the qdbus utility used for clipboard operations.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#Step",
+      "label": "Class",
+      "name": "Step",
+      "parent": "",
+      "signature": "class Step(dataclasses.dataclass):",
+      "description": "Represents a single missing system requirement, detailing the title, the sequence of commands needed to fix it, and any associated notes.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#package_manager",
+      "label": "Function",
+      "name": "package_manager",
+      "parent": "",
+      "signature": "def package_manager() -> str | None:",
+      "description": "Determines which package manager is available on the system by checking for executables defined in PACKAGE_MANAGERS.",
+      "params": {},
+      "returns": "the name of the available package manager, or None if none are found",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "shutil.which"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#_package_step",
+      "label": "Function",
+      "name": "_package_step",
+      "parent": "",
+      "signature": "def _package_step(tool: str, found: bool) -> Step | None:",
+      "description": "Checks if a specific clipboard tool is installed; if not found, it constructs a Step object detailing the required installation command using the detected package manager.",
+      "params": {
+        "tool": "the name of the clipboard tool to check (e.g., 'wl-copy')",
+        "found": "a boolean indicating if the tool was found on the system"
+      },
+      "returns": "a Step object if the tool is missing, otherwise None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "package_manager"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#uinput_writable",
+      "label": "Function",
+      "name": "uinput_writable",
+      "parent": "",
+      "signature": "def uinput_writable() -> bool:",
+      "description": "Checks the current process's permissions to write to the /dev/uinput file.",
+      "params": {},
+      "returns": "True if the process has write access to UINPUT, False otherwise",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "os.access"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#_uinput_step",
+      "label": "Function",
+      "name": "_uinput_step",
+      "parent": "",
+      "signature": "def _uinput_step(user: str) -> Step | None:",
+      "description": "Checks if /dev/uinput is writable; if not, it generates a Step object containing commands to set up udev rules, add the user to the 'input' group, and set an ACL for immediate access.",
+      "params": {
+        "user": "the username to grant access to"
+      },
+      "returns": "a Step object detailing the necessary uinput setup, or None if access is already granted",
+      "raises": [],
+      "side_effects": "modifies system state by writing udev rules and changing group memberships",
+      "calls": [
+        "shutil.which"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#paste_steps",
+      "label": "Function",
+      "name": "paste_steps",
+      "parent": "",
+      "signature": "def paste_steps(desktop=None, user: str | None = None) -> list[Step]:",
+      "description": "Determines all prerequisites needed for text pasting based on the detected desktop environment. It validates that the environment is Linux, Wayland, and either KDE or GNOME. It then checks for the required clipboard tool and uinput writability, returning a list of Step objects for any missing requirements.",
+      "params": {
+        "desktop": "an optional pre-detected desktop object",
+        "user": "an optional username to use for uinput checks"
+      },
+      "returns": "a list of Step objects detailing all missing requirements, or an empty list if everything is ready",
+      "raises": [
+        "SystemExit when the desktop environment is not Linux, Wayland, or KDE/GNOME"
+      ],
+      "side_effects": "",
+      "calls": [
+        "jarvis_stt.desktop.detect",
+        "_package_step",
+        "_uinput_step"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#_as_root",
+      "label": "Function",
+      "name": "_as_root",
+      "parent": "",
+      "signature": "def _as_root(cmd: list[str]) -> list[str]:",
+      "description": "Prepends 'sudo' to a command list if the current effective user ID is not root (0), ensuring commands are run with elevated privileges when necessary.",
+      "params": {
+        "cmd": "the command as a list of strings"
+      },
+      "returns": "the command list, potentially prefixed with 'sudo'",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#apply",
+      "label": "Function",
+      "name": "apply",
+      "parent": "",
+      "signature": "def apply(steps: list[Step], run=subprocess.run) -> bool:",
+      "description": "Executes the commands listed in the provided list of Step objects. It prepends 'sudo' if necessary and prints the command to stderr before execution. It halts the process for a step if any command returns a non-zero exit code.",
+      "params": {
+        "steps": "a list of Step objects containing the required fixes",
+        "run": "the function used to execute external commands (defaults to subprocess.run)"
+      },
+      "returns": "True if all steps were applied successfully, False otherwise",
+      "raises": [],
+      "side_effects": "executes external system commands, potentially modifying system state",
+      "calls": [
+        "_as_root",
+        "subprocess.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#cmd_paste",
+      "label": "Function",
+      "name": "cmd_paste",
+      "parent": "",
+      "signature": "def cmd_paste(args: argparse.Namespace) -> int:",
+      "description": "Serves as the main entry point for the setup process. It first detects the desktop environment and gathers all missing requirements. If requirements exist, it prints them, prompts the user for confirmation unless --yes is used, and then attempts to apply the fixes using the apply function. It returns 0 on success or 1 if any step fails or if interactive input is unavailable when required.",
+      "params": {
+        "args": "the parsed command-line arguments"
+      },
+      "returns": "an exit code (0 for success, 1 for failure)",
+      "raises": [],
+      "side_effects": "prints status messages to stdout/stderr, potentially modifies system state via apply",
+      "calls": [
+        "jarvis_stt.desktop.detect",
+        "paste_steps",
+        "apply",
+        "_as_root"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#add_arguments",
+      "label": "Function",
+      "name": "add_arguments",
+      "parent": "",
+      "signature": "def add_arguments(parser: argparse.ArgumentParser) -> None:",
+      "description": "Configures the argument parser to include the 'paste' subcommand, which allows users to check for or apply pasting setup requirements, supporting --check and --yes flags.",
+      "params": {
+        "parser": "the argparse.ArgumentParser instance to modify"
+      },
+      "returns": null,
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/setup.py#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "def run(args: argparse.Namespace) -> int:",
+      "description": "Executes the setup function associated with the provided arguments namespace, typically called after argument parsing.",
+      "params": {
+        "args": "the parsed arguments namespace"
+      },
+      "returns": "the integer exit code returned by the setup function",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

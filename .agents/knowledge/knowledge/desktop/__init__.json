@@ -1,0 +1,47 @@
+{
+  "component": {
+    "name": "__init__.py",
+    "source_path": "/desktop/__init__.py",
+    "doc_path": "/desktop/__init__.json",
+    "type": "module"
+  },
+  "vector_memory": {
+    "semantic_summary": "This module serves as the primary entry point for desktop environment detection and text injection backend selection within the application. It implements logic to determine the OS and session type (e.g., Wayland, X11) by inspecting system properties and environment variables. It provides functions to retrieve the appropriate TextInjector instance based on the detected environment, or to resolve specific paste key combinations based on the active window context."
+  },
+  "graph_edges": [
+    {
+      "source": "/desktop/__init__.py",
+      "target": "/desktop/base.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/desktop/__init__.py",
+      "target": "/desktop/kde_wayland.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/desktop/__init__.py",
+      "target": "/desktop/gnome_wayland.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/desktop/__init__.py",
+      "target": "/settings.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "XDG_SESSION_TYPE",
+      "WAYLAND_DISPLAY",
+      "DISPLAY",
+      "XDG_CURRENT_DESKTOP"
+    ],
+    "external_dependencies": [
+      "sys",
+      "os",
+      "dataclasses"
+    ],
+    "has_side_effects": true
+  }
+}

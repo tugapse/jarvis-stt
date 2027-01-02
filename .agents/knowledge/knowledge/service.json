@@ -1,0 +1,33 @@
+{
+  "component": {
+    "name": "service.py",
+    "source_path": "/service.py",
+    "doc_path": "/service.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as a system management script for the jarvis-stt daemon, specifically handling the installation, uninstallation, and status checking of the service via systemd user units on Linux. It constructs the necessary systemd unit file content, injecting runtime parameters like host, port, and GPU headroom into environment variables. It relies on external system calls to manage the service lifecycle, ensuring the daemon starts correctly upon user login."
+  },
+  "graph_edges": [
+    {
+      "source": "/service.py",
+      "target": "/gpu.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "XDG_CONFIG_HOME"
+    ],
+    "external_dependencies": [
+      "argparse",
+      "os",
+      "shlex",
+      "shutil",
+      "subprocess",
+      "sys",
+      "pathlib"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "component": {
+    "name": "dictate.py",
+    "source_path": "/dictate.py",
+    "doc_path": "/dictate.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This script orchestrates the entire desktop dictation workflow, managing hotkey toggling, audio capture, and text injection. It determines whether to use a remote transcription daemon or a local engine, handling state management via PID files and POSIX signals. The process flow includes audio recording, silence detection, transcription, and finally, pasting the result into the active window using a desktop injector."
+  },
+  "graph_edges": [
+    {
+      "source": "/dictate.py",
+      "target": "/audio.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/dictate.py",
+      "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/dictate.py",
+      "target": "/engine.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/dictate.py",
+      "target": "/desktop/__init__.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/dictate.py",
+      "target": "/server.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/dictate.py",
+      "target": "/settings.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "XDG_RUNTIME_DIR",
+      "JARVIS_STT_URL",
+      "JARVIS_STT_TOKEN"
+    ],
+    "external_dependencies": [
+      "argparse",
+      "io",
+      "json",
+      "os",
+      "signal",
+      "subprocess",
+      "sys",
+      "tempfile",
+      "threading",
+      "time",
+      "urllib.error",
+      "urllib.parse",
+      "urllib.request",
+      "wave",
+      "numpy"
+    ],
+    "has_side_effects": true
+  }
+}

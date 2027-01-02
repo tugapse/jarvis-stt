@@ -1,0 +1,194 @@
+{
+  "source_path": "/desktop/base.py",
+  "symbols": [
+    {
+      "id": "desktop/base.py#UnsupportedDesktop",
+      "label": "Class",
+      "name": "UnsupportedDesktop",
+      "parent": "",
+      "signature": "class UnsupportedDesktop(RuntimeError):",
+      "description": "Represents an error raised when a desktop environment or capability is not supported by the system.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#ActiveWindow",
+      "label": "Class",
+      "name": "ActiveWindow",
+      "parent": "",
+      "signature": "@dataclass class ActiveWindow:",
+      "description": "Data structure holding identifiers for a specific active window, including its application class, resource name, and desktop file.",
+      "params": {
+        "app_class": "window class / app id (org.kde.konsole, firefox…)",
+        "name": "resource name (konsole)",
+        "desktop_file": "desktop file name (org.kde.konsole, code…)",
+        "title": "window title"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#ActiveWindow.ids",
+      "label": "Method",
+      "name": "ActiveWindow.ids",
+      "parent": "ActiveWindow",
+      "signature": "def ids(self) -> set[str]:",
+      "description": "Generates a set of identifiers from the window's class, name, and desktop file. It strips '.desktop' and adds both the full stripped value and the last component after the final dot to the set.",
+      "params": {},
+      "returns": "a set of strings containing potential identifiers for the window",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector",
+      "label": "Class",
+      "name": "TextInjector",
+      "parent": "",
+      "signature": "class TextInjector(ABC):",
+      "description": "Abstract base class defining the contract for injecting text into a focused application. Instances should be created once and reused due to potential delays in virtual input device recognition.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.get_clipboard",
+      "label": "Method",
+      "name": "TextInjector.get_clipboard",
+      "parent": "TextInjector",
+      "signature": "@abstractmethod def get_clipboard(self) -> str | None: ...",
+      "description": "Abstract method that retrieves the current content of the system clipboard.",
+      "params": {},
+      "returns": "the clipboard content as a string, or None if retrieval fails",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.set_clipboard",
+      "label": "Method",
+      "name": "TextInjector.set_clipboard",
+      "parent": "TextInjector",
+      "signature": "@abstractmethod def set_clipboard(self, text: str) -> None: ...",
+      "description": "Abstract method that sets the system clipboard content to the provided text.",
+      "params": {
+        "text": "the string content to place on the clipboard"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.send_paste",
+      "label": "Method",
+      "name": "TextInjector.send_paste",
+      "parent": "TextInjector",
+      "signature": "@abstractmethod def send_paste(self, keys: str = \"ctrl+v\") -> None:",
+      "description": "Abstract method that simulates pressing a paste shortcut key combination in the focused window. The default shortcut is 'ctrl+v', but it can be overridden.",
+      "params": {
+        "keys": "the key combination to trigger paste (default: \"ctrl+v\")"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.active_window",
+      "label": "Method",
+      "name": "TextInjector.active_window",
+      "parent": "TextInjector",
+      "signature": "def active_window(self) -> ActiveWindow | None:",
+      "description": "Returns the currently focused window object if the implementation can determine it; otherwise, it returns None.",
+      "params": {},
+      "returns": "the ActiveWindow object of the focused window, or None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.close",
+      "label": "Method",
+      "name": "TextInjector.close",
+      "parent": "TextInjector",
+      "signature": "def close(self) -> None:",
+      "description": "Performs necessary cleanup operations for the text injection mechanism, such as releasing resources.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.paste_text",
+      "label": "Method",
+      "name": "TextInjector.paste_text",
+      "parent": "TextInjector",
+      "signature": "def paste_text(self, text: str, keys: str = \"ctrl+v\", restore_clipboard: bool = True) -> None:",
+      "description": "Copies the provided text to the clipboard, waits briefly, sends the paste command to the focused window, waits again, and then restores the original clipboard content if requested. It handles saving and restoring the clipboard state.",
+      "params": {
+        "text": "the text string to be pasted",
+        "keys": "the key combination to trigger the paste action (default: \"ctrl+v\")",
+        "restore_clipboard": "a boolean indicating whether the original clipboard content should be restored after pasting (default: True)"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the system clipboard state, potentially affecting other applications",
+      "calls": [
+        "TextInjector.get_clipboard",
+        "TextInjector.set_clipboard",
+        "TextInjector.send_paste"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.__enter__",
+      "label": "Method",
+      "name": "TextInjector.__enter__",
+      "parent": "TextInjector",
+      "signature": "def __enter__(self):",
+      "description": "Enters the context manager, returning the instance itself to allow for context-managed usage.",
+      "params": {},
+      "returns": "self",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "desktop/base.py#TextInjector.__exit__",
+      "label": "Method",
+      "name": "TextInjector.__exit__",
+      "parent": "TextInjector",
+      "signature": "def __exit__(self, *exc):",
+      "description": "Exits the context manager, ensuring that the instance's close method is called to perform necessary teardown.",
+      "params": {
+        "*exc": "exception information"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TextInjector.close"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

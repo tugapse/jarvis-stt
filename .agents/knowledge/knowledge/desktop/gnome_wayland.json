@@ -1,0 +1,31 @@
+{
+  "component": {
+    "name": "GnomeWaylandInjector",
+    "source_path": "/desktop/gnome_wayland.py",
+    "doc_path": "/desktop/gnome_wayland.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements text injection specifically for GNOME environments running on Wayland. It relies on external utilities like 'wl-copy' and 'wl-paste' to interact with the system clipboard. It manages text setting and retrieving clipboard content via subprocess calls, and utilizes a VirtualKeyboard instance to simulate paste events (Ctrl+V) into the active window."
+  },
+  "graph_edges": [
+    {
+      "source": "/desktop/gnome_wayland.py",
+      "target": "/desktop/base.py",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/desktop/gnome_wayland.py",
+      "target": "/desktop/uinput.py",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "shutil",
+      "subprocess"
+    ],
+    "has_side_effects": true
+  }
+}

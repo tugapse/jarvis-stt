@@ -1,0 +1,632 @@
+{
+  "source_path": "/dictate.py",
+  "symbols": [
+    {
+      "id": "/jarvis_stt/dictate.py#MIN_SECONDS",
+      "label": "Constant",
+      "name": "MIN_SECONDS",
+      "parent": "",
+      "signature": "MIN_SECONDS = 0.3",
+      "description": "Defines the minimum duration an audio recording must be to be considered valid for transcription, dropping shorter recordings.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#AUTO_STOP_S",
+      "label": "Constant",
+      "name": "AUTO_STOP_S",
+      "parent": "",
+      "signature": "AUTO_STOP_S = 2.0",
+      "description": "Sets the duration of silence after speech that triggers an automatic stop of the recording.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#NO_SPEECH_S",
+      "label": "Constant",
+      "name": "NO_SPEECH_S",
+      "parent": "",
+      "signature": "NO_SPEECH_S = 10.0",
+      "description": "Defines the maximum duration of silence allowed before the recording is terminated due to lack of speech.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#STOP",
+      "label": "Constant",
+      "name": "STOP",
+      "parent": "",
+      "signature": "STOP = \"stop\"",
+      "description": "A string constant representing the signal to stop the recording gracefully.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#CANCEL",
+      "label": "Constant",
+      "name": "CANCEL",
+      "parent": "",
+      "signature": "CANCEL = \"cancel\"",
+      "description": "A string constant representing the signal to cancel the recording immediately without transcription.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#NO_SPEECH",
+      "label": "Constant",
+      "name": "NO_SPEECH",
+      "parent": "",
+      "signature": "NO_SPEECH = \"no-speech\"",
+      "description": "A string constant representing the outcome when no speech is detected during recording.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#state_dir",
+      "label": "Function",
+      "name": "state_dir",
+      "parent": "",
+      "signature": "def state_dir() -> str:",
+      "description": "Determines and creates the directory where state files, such as the PID file, are stored, using XDG_RUNTIME_DIR if available.",
+      "params": {},
+      "returns": "the path to the state directory",
+      "raises": [],
+      "side_effects": "creates directories in the filesystem",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#pid_file",
+      "label": "Function",
+      "name": "pid_file",
+      "parent": "",
+      "signature": "def pid_file() -> str:",
+      "description": "Constructs the full path to the process ID (PID) file used to track the running dictation process.",
+      "params": {},
+      "returns": "the path to the PID file",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#_is_ours",
+      "label": "Function",
+      "name": "_is_ours",
+      "parent": "",
+      "signature": "def _is_ours(pid: int) -> bool:",
+      "description": "Checks if a given process ID (PID) belongs to this jarvis process by inspecting its command line arguments in /proc/pid/cmdline on Linux.",
+      "params": {
+        "pid": "The process ID to check"
+      },
+      "returns": "True if the PID belongs to this process, False otherwise",
+      "raises": [],
+      "side_effects": "reads the filesystem at /proc/{pid}/cmdline",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#running_pid",
+      "label": "Function",
+      "name": "running_pid",
+      "parent": "",
+      "signature": "def running_pid() -> int | None:",
+      "description": "Reads the PID file to find the PID of the currently running dictation process; if the process is not running or the file is stale, it cleans up the file and returns None.",
+      "params": {},
+      "returns": "the PID of the running process, or None if none is found",
+      "raises": [],
+      "side_effects": "reads and potentially removes the PID file from disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier",
+      "label": "Class",
+      "name": "Notifier",
+      "parent": "",
+      "signature": "class Notifier:",
+      "description": "Manages desktop notifications using the 'notify-send' utility, ensuring that subsequent notifications replace previous ones.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "spawns external processes to interact with the desktop environment",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier.__init__",
+      "label": "Constructor",
+      "name": "Notifier.__init__",
+      "parent": "Notifier",
+      "signature": "def __init__(self, enabled: bool = True):",
+      "description": "Initializes the Notifier, determining the path to 'notify-send' and 'stdbuf' if they are available in the system PATH.",
+      "params": {
+        "enabled": "Boolean flag to enable or disable notification functionality"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier._args",
+      "label": "Method",
+      "name": "Notifier._args",
+      "parent": "Notifier",
+      "signature": "def _args(self, summary: str, body: str, timeout_ms: int, icon: str, urgency: str = \"\") -> list[str]:",
+      "description": "Constructs the list of command-line arguments required to invoke 'notify-send' with specified parameters.",
+      "params": {
+        "summary": "The summary text for the notification",
+        "body": "The body text for the notification",
+        "timeout_ms": "The display timeout in milliseconds",
+        "icon": "The icon name to use",
+        "urgency": "The urgency level (e.g., 'critical')"
+      },
+      "returns": "a list of strings representing the command-line arguments",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier._stop_waiting",
+      "label": "Method",
+      "name": "Notifier._stop_waiting",
+      "parent": "Notifier",
+      "signature": "def _stop_waiting(self) -> None:",
+      "description": "Terminates any currently running subprocess associated with a notification, ensuring the waiting state is cleared.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "kills the waiting subprocess",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier.__call__",
+      "label": "Method",
+      "name": "Notifier.__call__",
+      "parent": "Notifier",
+      "signature": "def __call__(self, summary: str, body: str = \"\", timeout_ms: int = 4000, icon: str = \"audio-input-microphone\"):",
+      "description": "Displays a standard desktop notification using 'notify-send' and captures the notification ID if successful.",
+      "params": {
+        "summary": "The summary text of the notification",
+        "body": "The body text of the notification",
+        "timeout_ms": "The duration the notification is visible in milliseconds",
+        "icon": "The icon name to display"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "spawns a subprocess to display the notification",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier.ask",
+      "label": "Method",
+      "name": "Notifier.ask",
+      "parent": "Notifier",
+      "signature": "def ask(self, summary: str, body: str, actions: dict[str, str], on_action, timeout_ms: int = 4000, icon: str = \"audio-input-microphone\", urgency: str = \"\") -> None:",
+      "description": "Displays an interactive desktop notification that includes buttons; it waits for a user action, calling the provided callback function upon a button click or notification closure.",
+      "params": {
+        "summary": "The summary text of the notification",
+        "body": "The body text of the notification",
+        "actions": "A dictionary mapping action names to their displayed labels",
+        "on_action": "A callable function executed when a button is clicked",
+        "timeout_ms": "The maximum time to wait for a response in milliseconds",
+        "icon": "The icon name to display",
+        "urgency": "The urgency level of the notification"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "spawns a subprocess and starts a background thread to listen for user input",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#Notifier.close",
+      "label": "Method",
+      "name": "Notifier.close",
+      "parent": "Notifier",
+      "signature": "def close(self) -> None:",
+      "description": "Stops any waiting notification process associated with the Notifier instance.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "kills the waiting subprocess",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#DaemonClient",
+      "label": "Class",
+      "name": "DaemonClient",
+      "parent": "",
+      "signature": "class DaemonClient:",
+      "description": "Handles communication with a remote transcription daemon via HTTP, managing authentication and request formatting.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "makes network requests to the configured daemon URL",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#DaemonClient.__init__",
+      "label": "Constructor",
+      "name": "DaemonClient.__init__",
+      "parent": "DaemonClient",
+      "signature": "def __init__(self, url: str, token: str | None):",
+      "description": "Initializes the client by storing the daemon's base URL and optional authentication token.",
+      "params": {
+        "url": "The base URL of the transcription daemon",
+        "token": "The authentication token for the daemon, if provided"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#DaemonClient._request",
+      "label": "Method",
+      "name": "DaemonClient._request",
+      "parent": "DaemonClient",
+      "signature": "def _request(self, method: str, path: str, data: bytes | None = None, timeout: float = 5) -> dict:",
+      "description": "Executes a generic HTTP request to the daemon, adding authorization headers if a token is present, and handles JSON parsing for both success and error responses.",
+      "params": {
+        "method": "The HTTP method (e.g., GET, POST)",
+        "path": "The specific path on the daemon",
+        "data": "The request body, typically WAV audio bytes",
+        "timeout": "The request timeout in seconds"
+      },
+      "returns": "the parsed JSON response dictionary",
+      "raises": [
+        "RuntimeError when the daemon returns an HTTP error status"
+      ],
+      "side_effects": "performs network I/O to the daemon",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#DaemonClient.available",
+      "label": "Method",
+      "name": "DaemonClient.available",
+      "parent": "DaemonClient",
+      "signature": "def available(self) -> bool:",
+      "description": "Checks the health endpoint of the daemon by making a GET request to '/health'; returns True only if the daemon responds with a status of 'ok'.",
+      "params": {},
+      "returns": "True if the daemon is reachable and healthy, False otherwise",
+      "raises": [],
+      "side_effects": "makes a network request to the daemon's health endpoint",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#DaemonClient.warmup",
+      "label": "Method",
+      "name": "DaemonClient.warmup",
+      "parent": "DaemonClient",
+      "signature": "def warmup(self, language: str) -> None:",
+      "description": "Sends a POST request to the daemon to pre-load the necessary models for the specified language.",
+      "params": {
+        "language": "The language code for model preloading"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "makes a network request to the daemon",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#DaemonClient.transcribe",
+      "label": "Method",
+      "name": "DaemonClient.transcribe",
+      "parent": "DaemonClient",
+      "signature": "def transcribe(self, wav: bytes, language: str, prompt: str | None) -> str:",
+      "description": "Sends the recorded audio (as WAV bytes) to the daemon for transcription, optionally including a prompt, and returns the transcribed text.",
+      "params": {
+        "wav": "The audio data encoded as WAV bytes",
+        "language": "The language code for transcription",
+        "prompt": "An optional initial prompt for the transcription engine"
+      },
+      "returns": "the transcribed text string",
+      "raises": [],
+      "side_effects": "makes a network request to the daemon's transcription endpoint",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#LocalEngine",
+      "label": "Class",
+      "name": "LocalEngine",
+      "parent": "",
+      "signature": "class LocalEngine:",
+      "description": "Manages transcription when no daemon is available by loading all necessary language models directly into the current process memory.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "loads large language models into memory and starts a background thread for preloading",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#LocalEngine.__init__",
+      "label": "Constructor",
+      "name": "LocalEngine.__init__",
+      "parent": "LocalEngine",
+      "signature": "def __init__(self, language: str):",
+      "description": "Initializes the LocalEngine by creating a Transcriber instance and starting a background thread to preload models for the specified language.",
+      "params": {
+        "language": "The language code to preload models for"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "starts a background thread",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#LocalEngine._preload",
+      "label": "Method",
+      "name": "LocalEngine._preload",
+      "parent": "LocalEngine",
+      "signature": "def _preload(self, language: str) -> None:",
+      "description": "Iterates over all available models for the given language and calls the transcriber's model loading method for each, ensuring models are ready before transcription.",
+      "params": {
+        "language": "The language code to preload"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "loads models into memory",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#LocalEngine.transcribe",
+      "label": "Method",
+      "name": "LocalEngine.transcribe",
+      "parent": "LocalEngine",
+      "signature": "def transcribe(self, audio, language: str, prompt: str | None) -> str:",
+      "description": "Waits for the background model preloading thread to complete, then uses the internal Transcriber to transcribe the provided audio data.",
+      "params": {
+        "audio": "The audio data to transcribe",
+        "language": "The language code",
+        "prompt": "An optional initial prompt"
+      },
+      "returns": "the transcribed text string",
+      "raises": [],
+      "side_effects": "blocks until model preloading is complete",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#_wav_bytes",
+      "label": "Function",
+      "name": "_wav_bytes",
+      "parent": "",
+      "signature": "def _wav_bytes(audio) -> bytes:",
+      "description": "Converts raw audio data (a numpy array) into a byte stream formatted as a WAV file, using the configured sample rate.",
+      "params": {
+        "audio": "The raw audio data array"
+      },
+      "returns": "the audio data as WAV bytes",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#_claim_pid_file",
+      "label": "Function",
+      "name": "_claim_pid_file",
+      "parent": "",
+      "signature": "def _claim_pid_file() -> bool:",
+      "description": "Attempts to create a PID file exclusively; returns True if successful, indicating this process has claimed the lock, and False if a file already exists.",
+      "params": {},
+      "returns": "True if the PID file was successfully created, False otherwise",
+      "raises": [],
+      "side_effects": "creates or fails to create the PID file on disk",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#InjectorLoader",
+      "label": "Class",
+      "name": "InjectorLoader",
+      "parent": "",
+      "signature": "class InjectorLoader:",
+      "description": "Manages the creation of a desktop text injector in a background thread, allowing the main process to wait for the injector instance or an error.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "spawns a background thread to initialize the injector",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#InjectorLoader.__init__",
+      "label": "Constructor",
+      "name": "InjectorLoader.__init__",
+      "parent": "InjectorLoader",
+      "signature": "def __init__(self, factory=None):",
+      "description": "Initializes the loader, optionally accepting a factory function to create the injector; otherwise, it defaults to using a function from jarvis_stt.desktop.",
+      "params": {
+        "factory": "A function that creates the desktop injector"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#InjectorLoader._run",
+      "label": "Method",
+      "name": "InjectorLoader._run",
+      "parent": "InjectorLoader",
+      "signature": "def _run(self) -> None:",
+      "description": "Runs in a background thread to instantiate the desktop injector using the provided factory or the default one.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "attempts to create the injector instance, storing any resulting exception",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#InjectorLoader.start",
+      "label": "Method",
+      "name": "InjectorLoader.start",
+      "parent": "InjectorLoader",
+      "signature": "def start(self) -> \"InjectorLoader\":",
+      "description": "Starts the background thread responsible for initializing the injector.",
+      "params": {},
+      "returns": "self",
+      "raises": [],
+      "side_effects": "starts the internal background thread",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#InjectorLoader.result",
+      "label": "Method",
+      "name": "InjectorLoader.result",
+      "parent": "InjectorLoader",
+      "signature": "def result():",
+      "description": "Blocks until the background thread finishes, then returns the initialized injector; if an error occurred during initialization, it raises an UnsupportedDesktop exception.",
+      "params": {},
+      "returns": "the initialized injector object",
+      "raises": [
+        "UnsupportedDesktop when initialization fails"
+      ],
+      "side_effects": "blocks execution until the background thread completes",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#InjectorLoader.close",
+      "label": "Method",
+      "name": "InjectorLoader.close",
+      "parent": "InjectorLoader",
+      "signature": "def close() -> None:",
+      "description": "Waits for the background thread to finish and then calls the close method on the injector if it was successfully created.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "waits for the thread and calls the injector's close method",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#record_and_paste",
+      "label": "Function",
+      "name": "record_and_paste",
+      "parent": "",
+      "signature": "def record_and_paste(args: argparse.Namespace, notify: Notifier) -> int:",
+      "description": "Orchestrates the entire dictation workflow: checks daemon availability, starts recording, manages user interaction via notifications, transcribes audio (locally or remotely), and pastes the resulting text into the active window.",
+      "params": {
+        "args": "Argument namespace containing user configuration",
+        "notify": "The Notifier instance for displaying desktop alerts"
+      },
+      "returns": "an exit code indicating success (0) or failure",
+      "raises": [],
+      "side_effects": "spawns threads, interacts with audio hardware, makes network calls, and interacts with the desktop environment",
+      "calls": [
+        "DaemonClient.available",
+        "DaemonClient.warmup",
+        "InjectorLoader.start",
+        "SilenceWatcher.start",
+        "Recorder.start",
+        "notify.ask",
+        "client.transcribe",
+        "engine.transcribe",
+        "_wav_bytes",
+        "InjectorLoader.result",
+        "resolve_paste_keys",
+        "injector.paste_text"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "def run(args: argparse.Namespace) -> int:",
+      "description": "The main entry point for the dictation tool; it checks for an active recording via PID, sends a stop/cancel signal if one exists, or initiates a new recording flow if none is active.",
+      "params": {
+        "args": "Argument namespace containing user configuration"
+      },
+      "returns": "an exit code",
+      "raises": [],
+      "side_effects": "sends POSIX signals to other processes, creates/removes PID files",
+      "calls": [
+        "running_pid",
+        "os.kill"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#default_url",
+      "label": "Function",
+      "name": "default_url",
+      "parent": "",
+      "signature": "def default_url() -> str:",
+      "description": "Determines the default URL for the transcription daemon, prioritizing the JARVIS_STT_URL environment variable, or falling back to a port derived from environment settings.",
+      "params": {},
+      "returns": "the default daemon URL string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "jarvis_stt.server.settings_from_env"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/dictate.py#add_arguments",
+      "label": "Function",
+      "name": "add_arguments",
+      "parent": "",
+      "signature": "def add_arguments(p: argparse.ArgumentParser) -> None:",
+      "description": "Configures the argument parser for the dictation command-line interface, adding options for language, pasting behavior, daemon connection, and timing controls.",
+      "params": {
+        "p": "The argparse ArgumentParser instance to modify"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "jarvis_stt.server.settings_from_env",
+        "jarvis_stt.settings.add_paste_keys_arguments"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

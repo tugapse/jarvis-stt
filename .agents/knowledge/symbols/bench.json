@@ -1,0 +1,242 @@
+{
+  "source_path": "/bench.py",
+  "symbols": [
+    {
+      "id": "/jarvis_stt/bench.py#file_language",
+      "label": "Function",
+      "name": "file_language",
+      "parent": "",
+      "signature": "def file_language(path: str) -> str:",
+      "description": "Determines the language code from the provided file path based on filename patterns. It searches for a two-letter code suffix (e.g., \"_en.wav\") or prefix (e.g., \"en-*.wav\"); otherwise, it defaults to Portuguese (\"pt\").",
+      "params": {
+        "path": "The full path to the audio file"
+      },
+      "returns": "The two-letter language code (e.g., \"en\" or \"pt\")",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#normalize",
+      "label": "Function",
+      "name": "normalize",
+      "parent": "",
+      "signature": "def normalize(text: str) -> str:",
+      "description": "Cleans and standardizes input text by converting it to lowercase, removing all characters that are not alphanumeric, whitespace, or an apostrophe, and then collapsing multiple spaces into single spaces.",
+      "params": {
+        "text": "The input string to be normalized"
+      },
+      "returns": "The cleaned and normalized string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#wer",
+      "label": "Function",
+      "name": "wer",
+      "parent": "",
+      "signature": "def wer(reference: str, hypothesis: str) -> float:",
+      "description": "Calculates the Word Error Rate (WER) between a reference text and a hypothesis text. It first normalizes both texts by lowercasing and removing punctuation, then computes the word-level edit distance using dynamic programming.",
+      "params": {
+        "reference": "The ground truth reference text",
+        "hypothesis": "The transcribed hypothesis text"
+      },
+      "returns": "The calculated WER as a float (0.0 to 1.0)",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#PeakGpu",
+      "label": "Class",
+      "name": "PeakGpu",
+      "parent": "",
+      "signature": "class PeakGpu:",
+      "description": "Monitors GPU memory usage by periodically polling the system using `nvidia-smi`. It runs this monitoring in a background thread to track and retain the highest memory usage observed.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts a background thread that periodically calls `gpu_memory_mb` and updates internal state.",
+      "calls": [
+        "jarvis_stt.gpu.gpu_memory_mb"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#PeakGpu.__init__",
+      "label": "Constructor",
+      "name": "PeakGpu.__init__",
+      "parent": "PeakGpu",
+      "signature": "def __init__(self):",
+      "description": "Initializes the PeakGpu monitor by reading the current GPU memory usage and setting up a background thread to continuously track the peak usage.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Starts a daemon thread that runs the `run` method.",
+      "calls": [
+        "jarvis_stt.gpu.gpu_memory_mb"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#PeakGpu.run",
+      "label": "Method",
+      "name": "PeakGpu.run",
+      "parent": "PeakGpu",
+      "signature": "def run(self):",
+      "description": "Executes the main monitoring loop in the background thread. It waits for 0.2 seconds and updates the internal peak memory usage by comparing it with the current reading from `gpu_memory_mb`.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Continuously reads GPU memory and updates the internal `self.peak` state.",
+      "calls": [
+        "jarvis_stt.gpu.gpu_memory_mb"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#worker",
+      "label": "Function",
+      "name": "worker",
+      "parent": "",
+      "signature": "def worker(config: str, files: list[str]) -> None:",
+      "description": "Executes the benchmark for a single specified configuration across a list of audio files. It initializes the Transcriber, measures load time and initial VRAM, processes each file (including warm-up and transcription), and prints JSON results for load, file processing, and peak VRAM.",
+      "params": {
+        "config": "The configuration key (e.g., \"ep-f16\") defining model, device, and compute type",
+        "files": "A list of paths to the audio files to be processed"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "Prints multiple JSON objects to stdout, which are consumed by the caller. May start a `PeakGpu` thread.",
+      "calls": [
+        "jarvis_stt.audio.load_audio",
+        "jarvis_stt.engine.Transcriber",
+        "jarvis_stt.gpu.gpu_memory_mb",
+        "PeakGpu"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#run_config",
+      "label": "Function",
+      "name": "run_config",
+      "parent": "",
+      "signature": "def run_config(config: str, files: list[str]) -> dict:",
+      "description": "Runs the benchmark worker in a separate subprocess to ensure isolated GPU memory measurement. It executes the worker script, captures its stdout and stderr, parses the resulting JSON lines, and aggregates the results into a dictionary.",
+      "params": {
+        "config": "The configuration key to run",
+        "files": "The list of audio files to pass to the worker"
+      },
+      "returns": "A dictionary containing the configuration, processed file results, and any error encountered during execution",
+      "raises": [],
+      "side_effects": "Spawns a new subprocess.",
+      "calls": [
+        "subprocess.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#load_expected",
+      "label": "Function",
+      "name": "load_expected",
+      "parent": "",
+      "signature": "def load_expected(files: list[str]) -> dict[str, str]:",
+      "description": "Scans the directories containing the input audio files to locate associated \"expected.txt\" files. It parses these files, mapping the filename (without path) to its corresponding expected transcription text.",
+      "params": {
+        "files": "A list of input audio file paths"
+      },
+      "returns": "A dictionary mapping filenames to their expected text transcriptions",
+      "raises": [],
+      "side_effects": "Reads files from the file system.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#report",
+      "label": "Function",
+      "name": "report",
+      "parent": "",
+      "signature": "def report(results: list[dict], expected: dict[str, str]) -> str:",
+      "description": "Compiles the collected benchmark results and the expected transcriptions into a comprehensive Markdown formatted string. It calculates metrics like RTF, WER, and tracks language detection accuracy for each configuration.",
+      "params": {
+        "results": "A list of result dictionaries returned from each configuration run",
+        "expected": "A dictionary containing expected transcriptions loaded from files"
+      },
+      "returns": "A single string containing the final Markdown report",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "jarvis_stt.bench.wer"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#add_arguments",
+      "label": "Function",
+      "name": "add_arguments",
+      "parent": "",
+      "signature": "def add_arguments(parser: argparse.ArgumentParser) -> None:",
+      "description": "Configures the argument parser for the benchmarking script. It defines required positional arguments for input files and optional arguments for specifying configurations to test and the output report path.",
+      "params": {
+        "parser": "The argparse.ArgumentParser instance to configure"
+      },
+      "returns": "None",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "def run(args: argparse.Namespace) -> int:",
+      "description": "Orchestrates the entire benchmarking process. It parses the requested configurations, iterates through them calling `run_config` for each, gathers all results, loads expected texts, generates the final report using `report`, and writes the output to the specified file.",
+      "params": {
+        "args": "A namespace object containing command-line arguments"
+      },
+      "returns": "An integer exit code (0 for success, 2 for unknown configurations)",
+      "raises": [],
+      "side_effects": "Writes the final Markdown report to the file specified by `args.out`.",
+      "calls": [
+        "jarvis_stt.bench.run_config",
+        "jarvis_stt.bench.load_expected",
+        "jarvis_stt.bench.report"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#_parser",
+      "label": "Variable",
+      "name": "_parser",
+      "parent": "",
+      "signature": "argparse.ArgumentParser",
+      "description": "An instance of argparse.ArgumentParser used to define command-line arguments for the worker mode.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/jarvis_stt/bench.py#_args",
+      "label": "Variable",
+      "name": "_args",
+      "parent": "",
+      "signature": "argparse.Namespace",
+      "description": "The parsed arguments namespace object used when running the worker mode.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

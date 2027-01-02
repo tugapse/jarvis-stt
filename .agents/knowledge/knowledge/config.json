@@ -1,0 +1,28 @@
+{
+  "component": {
+    "name": "config",
+    "source_path": "/config.py",
+    "doc_path": "/config.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as the central configuration hub for the Speech-to-Text (STT) system, defining static constants such as the required audio sample rate (16000 Hz) and default model identifiers. It dictates which specific Whisper models (EP_MODEL or TURBO_MODEL) are used based on language codes defined in LANGUAGE_MODELS. It also sets default compute precision settings for both CUDA and CPU environments."
+  },
+  "graph_edges": [
+    {
+      "source": "/config.py",
+      "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/config.py",
+      "target": "/bench.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [],
+    "has_side_effects": false
+  }
+}

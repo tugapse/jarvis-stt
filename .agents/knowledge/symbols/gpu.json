@@ -1,0 +1,104 @@
+{
+  "source_path": "/gpu.py",
+  "symbols": [
+    {
+      "id": "/gpu.py#_preloaded",
+      "label": "Variable",
+      "name": "_preloaded",
+      "parent": "",
+      "signature": "_preloaded = False",
+      "description": "A global flag that tracks whether the CUDA libraries have already been preloaded to prevent redundant execution.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the global state _preloaded",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/gpu.py#preload_cuda_libs",
+      "label": "Function",
+      "name": "preload_cuda_libs",
+      "parent": "",
+      "signature": "def preload_cuda_libs() -> None:",
+      "description": "Loads necessary CUDA libraries (like cuBLAS/cuDNN) from specific pip packages if they are installed. It checks the system platform to determine whether to add DLL directories to the search path (Windows) or load shared objects globally (Linux). It iteratively attempts to load pending libraries until a stable state is reached.",
+      "params": {},
+      "returns": "None",
+      "raises": [],
+      "side_effects": "modifies the global state _preloaded; calls os.add_dll_directory and ctypes.CDLL to load system libraries",
+      "calls": [
+        "os.path.join",
+        "os.path.isdir",
+        "glob.glob",
+        "os.add_dll_directory",
+        "ctypes.CDLL"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/gpu.py#cuda_device_count",
+      "label": "Function",
+      "name": "cuda_device_count",
+      "parent": "",
+      "signature": "def cuda_device_count() -> int:",
+      "description": "Ensures CUDA libraries are loaded via preload_cuda_libs() and then attempts to query the number of available CUDA devices using ctranslate2. If any exception occurs during the query, it defaults to returning 0.",
+      "params": {},
+      "returns": "the count of available CUDA devices, or 0 if an error occurs",
+      "raises": [],
+      "side_effects": "calls preload_cuda_libs()",
+      "calls": [
+        "preload_cuda_libs",
+        "ctranslate2.get_cuda_device_count"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/gpu.py#gpu_memory_info",
+      "label": "Function",
+      "name": "gpu_memory_info",
+      "parent": "",
+      "signature": "def gpu_memory_info() -> tuple[int, int] | None:",
+      "description": "Executes the 'nvidia-smi' command to query the used and total GPU memory for the first GPU. It parses the CSV output, returning the memory values as a tuple of integers, or None if the command fails or parsing encounters an error.",
+      "params": {},
+      "returns": "a tuple containing (used_memory, total_memory) in MB, or None if the command fails",
+      "raises": [],
+      "side_effects": "executes an external system command ('nvidia-smi')",
+      "calls": [
+        "subprocess.run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/gpu.py#gpu_memory_mb",
+      "label": "Function",
+      "name": "gpu_memory_mb",
+      "parent": "",
+      "signature": "def gpu_memory_mb() -> int | None:",
+      "description": "Retrieves the total used memory of the first GPU in MB by calling gpu_memory_info() and extracting the first element of the returned tuple.",
+      "params": {},
+      "returns": "the used memory in MB, or None if gpu_memory_info() returns None",
+      "raises": [],
+      "side_effects": "calls gpu_memory_info()",
+      "calls": [
+        "gpu_memory_info"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/gpu.py#gpu_free_mb",
+      "label": "Function",
+      "name": "gpu_free_mb",
+      "parent": "",
+      "signature": "def gpu_free_mb() -> int | None:",
+      "description": "Calculates the free memory of the first GPU in MB by subtracting the used memory (obtained via gpu_memory_info()) from the total memory. It returns None if the memory information cannot be retrieved.",
+      "params": {},
+      "returns": "the free memory in MB, or None if memory information is unavailable",
+      "raises": [],
+      "side_effects": "calls gpu_memory_info()",
+      "calls": [
+        "gpu_memory_info"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

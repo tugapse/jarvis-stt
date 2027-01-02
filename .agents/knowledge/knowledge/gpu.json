@@ -1,0 +1,29 @@
+{
+  "component": {
+    "name": "gpu.py",
+    "source_path": "/gpu.py",
+    "doc_path": "/gpu.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module provides functions to manage and query GPU resources, primarily targeting CUDA environments. It dynamically loads necessary CUDA libraries (like cuBLAS/cuDNN) using ctypes and system path manipulation, handling differences between Windows and Linux. It also interfaces with the 'nvidia-smi' command-line tool to retrieve the used and total memory statistics for the primary GPU."
+  },
+  "graph_edges": [
+    {
+      "source": "/gpu.py",
+      "target": "/gpu.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ctypes",
+      "glob",
+      "os",
+      "subprocess",
+      "sys"
+    ],
+    "has_side_effects": true
+  }
+}
